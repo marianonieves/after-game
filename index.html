@@ -9,7 +9,7 @@
 :root{--cyan:#53d9ee;--paper:#f5f4ec;--line:#3c4649}
 body{color:var(--paper);background:#080808;background-image:radial-gradient(ellipse at top,#232b2d,transparent 65%)}
 header{color:var(--cyan);text-transform:uppercase;letter-spacing:.075em;font-size:.84rem}
-#steps i{background:#354043}#steps .done{background:var(--cyan)}
+#steps{flex:1;max-width:225px;min-width:0;gap:3px}#steps i{flex:1;min-width:0;background:#354043}#steps .done{background:var(--cyan)}
 #stage{background:#101313;border-color:var(--line);border-radius:9px;box-shadow:0 10px 0 #000}
 #stage::before{opacity:.42}
 .center h1,.instruction h2{font-family:Impact,"Arial Narrow","Franklin Gothic Heavy",system-ui,sans-serif;text-transform:uppercase;color:var(--cyan);text-shadow:3px 4px #000;letter-spacing:-.045em}
@@ -30,7 +30,7 @@ button:active{box-shadow:0 2px #287e89}
 .marker-icon{display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
 </style>
 <main>
-<header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 5"></div><span id="points">0 pts</span></header>
+<header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 pts</span></header>
 <section id="stage" aria-label="After-game"></section>
 </main>
 <script src="result-service.js"></script>
@@ -65,22 +65,28 @@ const games = [
     ['¡Despegá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'🚀 Cohete listo', action:'Cargar motores', waiting:'Cargando motores…'}],
   ],
 ];
+const variantsPerType = 2;
+const roundLength = games.length * variantsPerType;
 let score = 0;
 let completed = 0;
 let frame;
 let roundOrder = [];
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 
-function startRound() {
-  const order = games.map((variants, type) => ({
-    type,
-    game: variants[Math.floor(randomBetween(0, variants.length))],
-  }));
-  for (let i = order.length - 1; i > 0; i--) {
+function shuffled(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(randomBetween(0, i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
+    [result[i], result[j]] = [result[j], result[i]];
   }
-  if (order.every((game, index) => game.type === roundOrder[index]?.type)) {
+  return result;
+}
+
+function startRound() {
+  const order = shuffled(games.flatMap((variants, type) =>
+    shuffled(variants).slice(0, variantsPerType).map(game => ({type, game}))
+  ));
+  if (order.every((entry, index) => entry.type === roundOrder[index]?.type)) {
     order.push(order.shift());
   }
   roundOrder = order;
@@ -92,7 +98,7 @@ function startRound() {
 async function countdown() {
   const {type, game} = roundOrder[completed];
   const [title, tip] = game;
-  const beat = 850 - completed * 125;
+  const beat = Math.round(850 - 500 * completed / (roundLength - 1));
   stage.innerHTML = '<div class="center"><h2>' + title + '</h2><p class="countdown-tip">' + tip + '</p><div class="countdown" aria-live="polite"></div></div>';
   const display = stage.querySelector('.countdown');
   for (const cue of ['3', '2', '1', 'GO!']) {
@@ -103,8 +109,8 @@ async function countdown() {
 }
 let active = false;
 function progress() {
-  steps.innerHTML = Array.from({length:5}, (_, i) => i < completed ? '<i class="done"></i>' : '<i></i>').join('');
-  steps.setAttribute('aria-label', completed + ' de 5');
+  steps.innerHTML = Array.from({length:roundLength}, (_, i) => i < completed ? '<i class="done"></i>' : '<i></i>').join('');
+  steps.setAttribute('aria-label', completed + ' de ' + roundLength);
   points.textContent = score + ' pts';
 }
 function panel(title, description, label, intro = false) {
@@ -112,7 +118,7 @@ function panel(title, description, label, intro = false) {
   stage.querySelector('button').onclick = startRound;
 }
 async function showResult(wonAt) {
-  panel('Resultado', '¡Completaste las cinco pruebas! · +1 punto', 'Jugar otra ronda');
+  panel('Resultado', '¡Completaste las diez pruebas! · +1 punto', 'Jugar otra ronda');
   const button = stage.querySelector('button');
   button.disabled = true;
   const receipt = document.createElement('p');
@@ -151,11 +157,11 @@ function finish(success) {
   active = false;
   cancelAnimationFrame(frame);
   if (!success) {
-    panel('Fin de ronda', completed + '/5 pruebas superadas · +0 puntos', 'Reintentar');
+    panel('Fin de ronda', completed + '/' + roundLength + ' pruebas superadas · +0 puntos', 'Reintentar');
     return;
   }
   completed++;
-  if (completed === games.length) {
+  if (completed === roundLength) {
     score++;
     progress();
     void showResult(new Date());
