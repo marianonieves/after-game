@@ -25,6 +25,7 @@ button:active{box-shadow:0 2px #287e89}
 .signal{color:var(--cyan)}.token{background:#ffce69;color:#412606;box-shadow:0 4px #9e6339;border-radius:50%}
 @media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
 .result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
+.result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 5"></div><span id="points">0 pts</span></header>
@@ -73,6 +74,13 @@ async function showResult(wonAt) {
     receipt.replaceChildren(badge, document.createElement('br'),
       date.split('-').reverse().join('/') + ' ' + time + ' · Buenos Aires',
       document.createElement('br'), 'Comprobante de prueba');
+    const verification = document.createElement('small');
+    verification.className = 'result-verification';
+    const input = new TextEncoder().encode('after-game-mobile:v1:' + deviceSignal + ':' + issuedAt + ':' + code);
+    const digest = await crypto.subtle.digest('SHA-256', input);
+    const suffix = new DataView(digest).getUint32(0).toString(16).padStart(8, '0').toUpperCase();
+    verification.textContent = 'Código de verificación: ' + deviceSignal + '-' + suffix;
+    receipt.append(verification);
   } catch {
     receipt.textContent = 'No se pudo generar el comprobante de prueba.';
     const retry = document.createElement('button');
@@ -292,13 +300,16 @@ const mechanics = [
   },
 ];
 progress();
-function isMobileBrowser(device) {
-  return device.userAgentData?.mobile === true ||
-    /\b(Android|iPhone|iPad|iPod)\b/i.test(device.userAgent) ||
-    (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+function mobileSignal(device) {
+  if (/\bAndroid\b/i.test(device.userAgent)) return 'AND';
+  if (/\b(iPhone|iPad|iPod)\b/i.test(device.userAgent) ||
+      (device.platform === 'MacIntel' && device.maxTouchPoints > 1)) return 'IOS';
+  if (device.userAgentData?.mobile === true) return 'MOB';
+  return null;
 }
 
-if (isMobileBrowser(navigator)) {
+const deviceSignal = mobileSignal(navigator);
+if (deviceSignal) {
   panel('After-game', 'SUPERA LAS PRUEBAS PARA GANAR UNO DE LOS PREMIOS', 'Jugar', true);
 } else {
   stage.innerHTML = '<div class="center intro"><h1>After-game</h1><p>SUPERA LAS PRUEBAS PARA GANAR UNO DE LOS PREMIOS<br><br>Abrí este link en tu celular o tablet para jugar.</p></div>';
