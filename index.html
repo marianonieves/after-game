@@ -26,6 +26,7 @@ button:active{box-shadow:0 2px #287e89}
 @media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
 .result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
 .result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf}
+.countdown{font:900 clamp(4rem,22vw,9rem)/1 Impact,system-ui,sans-serif;color:var(--cyan);text-shadow:3px 4px #000}.countdown-tip{max-width:34ch}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 5"></div><span id="points">0 pts</span></header>
@@ -37,7 +38,7 @@ const stage = document.querySelector('#stage');
 const steps = document.querySelector('#steps');
 const points = document.querySelector('#points');
 const games = [
-  ['¡Juntá!', 'Tocá las tres fichas.', 6],
+  ['¡Juntá!', 'Tocá todas las fichas.', 6],
   ['¡Encajá!', 'Arrastrá el enchufe hasta la toma.', 6],
   ['¡Frená!', 'Apretá FRENAR cuando la marca esté en la zona celeste.', 6],
   ['¡Dibujá!', 'Seguí el cable desde el punto amarillo.', 7],
@@ -46,7 +47,36 @@ const games = [
 let score = 0;
 let completed = 0;
 let frame;
-let between;
+let roundOrder = [];
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+function startRound() {
+  const order = games.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(randomBetween(0, i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  if (order.every((game, index) => game === roundOrder[index])) {
+    order.push(order.shift());
+  }
+  roundOrder = order;
+  completed = 0;
+  progress();
+  void countdown();
+}
+
+async function countdown() {
+  const gameIndex = roundOrder[completed];
+  const [title, tip] = games[gameIndex];
+  const beat = 850 - completed * 125;
+  stage.innerHTML = '<div class="center"><h2>' + title + '</h2><p class="countdown-tip">' + tip + '</p><div class="countdown" aria-live="polite"></div></div>';
+  const display = stage.querySelector('.countdown');
+  for (const cue of ['3', '2', '1', 'GO!']) {
+    display.textContent = cue;
+    await new Promise(resolve => setTimeout(resolve, cue === 'GO!' ? 220 : beat));
+  }
+  play(gameIndex);
+}
 let active = false;
 function progress() {
   steps.innerHTML = Array.from({length:5}, (_, i) => i < completed ? '<i class="done"></i>' : '<i></i>').join('');
@@ -55,7 +85,7 @@ function progress() {
 }
 function panel(title, description, label, intro = false) {
   stage.innerHTML = '<div class="center' + (intro ? ' intro' : '') + '"><h1>' + title + '</h1><p>' + description + '</p><button type="button">' + label + '</button></div>';
-  stage.querySelector('button').onclick = () => { completed = 0; progress(); play(); };
+  stage.querySelector('button').onclick = startRound;
 }
 async function showResult(wonAt) {
   panel('Resultado', '¡Completaste las cinco pruebas! · +1 punto', 'Jugar otra ronda');
@@ -108,12 +138,10 @@ function finish(success) {
     return;
   }
   progress();
-  stage.innerHTML = '<div class="center"><h2>¡Listo!</h2><p>' + completed + '/5 pruebas superadas</p></div>';
-  between = setTimeout(play, 620);
+  void countdown();
 }
-function play() {
-  clearTimeout(between);
-  const [title, tip, seconds] = games[completed];
+function play(gameIndex) {
+  const [title, tip, seconds] = games[gameIndex];
   stage.innerHTML = '<div class="timer"><span></span></div><div class="instruction"><h2>' + title + '</h2><p>' + tip + '</p></div><div class="board"></div>';
   const board = stage.querySelector('.board');
   const bar = stage.querySelector('.timer span');
@@ -121,7 +149,7 @@ function play() {
   active = true;
   const elapsed = () => (performance.now() - start) / 1000;
   const award = () => finish(elapsed() < seconds);
-  const update = mechanics[completed](board, award, elapsed);
+  const update = mechanics[gameIndex](board, award, elapsed);
   function tick(now) {
     if (!active) return;
     const time = (now - start) / 1000;
@@ -138,18 +166,19 @@ function place(el, x, y) {
 }
 const mechanics = [
   (board, award) => {
-    let remaining = 3;
-    const tokens = Array.from({length: 3}, (_, i) => {
+    let remaining = Math.floor(randomBetween(2, 5));
+    const tokens = Array.from({length: remaining}, (_, i) => {
       const el = document.createElement('button');
       el.className = 'token';
       el.textContent = '★';
       el.setAttribute('aria-label', 'Ficha ' + (i + 1));
       el.onclick = () => { el.remove(); if (--remaining === 0) award(); };
       board.append(el);
-      return {el, phase: Math.random() * 2};
+      return {el, phase: randomBetween(0, 2 * Math.PI), speed: randomBetween(2, 4.5), height: randomBetween(18, 31)};
     });
-    const move = t => tokens.forEach(({el, phase}, i) => {
-      place(el, 19 + 31 * i + 9 * Math.sin(t * 3 + phase), 50 + 28 * Math.cos(t * (2.5 + i * .2) + phase));
+    const move = t => tokens.forEach(({el, phase, speed, height}, i) => {
+      const lane = 13 + 74 * i / (tokens.length - 1);
+      place(el, lane + 4 * Math.sin(t * speed + phase), 50 + height * Math.cos(t * speed + phase));
     });
     move(0);
     return move;
@@ -158,10 +187,13 @@ const mechanics = [
     board.innerHTML = '<div class="socket" aria-label="Tomacorriente">◉</div><button class="plug" aria-label="Enchufe">🔌</button>';
     const plug = board.querySelector('.plug');
     const socket = board.querySelector('.socket');
-    const y = 30 + Math.random() * 40;
-    const reset = () => place(plug, 16, 70);
+    const reversed = Math.random() < .5;
+    const left = randomBetween(14, 24);
+    const right = randomBetween(76, 86);
+    const plugY = randomBetween(24, 76);
+    const reset = () => place(plug, reversed ? right : left, plugY);
     reset();
-    place(socket, 82, y);
+    place(socket, reversed ? left : right, randomBetween(24, 76));
     let pointer;
     plug.onpointerdown = e => {
       if (pointer !== undefined) return;
@@ -184,11 +216,13 @@ const mechanics = [
   },
   (board, award, elapsed) => {
     board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit">Frenar</button>';
-    const left = 25 + Math.random() * 43;
-    const width = 16;
+    const width = randomBetween(14, 24);
+    const left = randomBetween(12, 88 - width);
+    const period = randomBetween(1.55, 2.75);
+    const offset = randomBetween(0, period);
     const target = board.querySelector('.target');
     const marker = board.querySelector('.marker');
-    const position = t => 100 * (1 - Math.abs((t % 2.2) / 1.1 - 1));
+    const position = t => 100 * (1 - Math.abs(((t + offset) % period) / (period / 2) - 1));
     target.style.left = left + '%';
     target.style.width = width + '%';
     board.querySelector('button').onclick = () => {
@@ -196,7 +230,9 @@ const mechanics = [
       if (x >= left && x <= left + width) award();
       else finish(false);
     };
-    return t => { marker.style.left = position(t) + '%'; };
+    const move = t => { marker.style.left = position(t) + '%'; };
+    move(0);
+    return move;
   },
   (board, award) => {
     const canvas = document.createElement('canvas');
@@ -205,10 +241,12 @@ const mechanics = [
     let index = 0;
     let pointer;
     let previous;
-    const flip = Math.random() < .5;
+    const direction = Math.random() < .5 ? 1 : -1;
+    const amplitude = randomBetween(.19, .30) * (Math.random() < .5 ? 1 : -1);
+    const bends = [1, 2, 3][Math.floor(randomBetween(0, 3))];
     const points = Array.from({length:41}, (_, i) => {
-      const x = i/40;
-      return [.12+.76*x, .5+(flip ? 1 : -1)*.24*Math.sin(2*Math.PI*x)];
+      const x = i / 40;
+      return [.5 + direction * .76 * (x - .5), .5 + amplitude * Math.sin(bends * Math.PI * x)];
     });
     function draw() {
       const w = canvas.clientWidth;
@@ -271,13 +309,14 @@ const mechanics = [
     board.innerHTML = '<div class="signal">Persiana lista</div><button class="hold">Mantené apretado</button>';
     const button = board.querySelector('button');
     const signal = board.querySelector('.signal');
-    const delay = 1.4 + Math.random() * 1.45;
+    const delay = randomBetween(.8, 3.3);
+    const releaseWindow = randomBetween(.95, 1.35);
     let pressed;
     let pointer;
     function release() {
       if (pressed === undefined || !active) return;
       const held = elapsed() - pressed;
-      if (held >= delay && held < delay + 1.15) award();
+      if (held >= delay && held < delay + releaseWindow) award();
       else finish(false);
     }
     function press() { pressed ??= elapsed(); }
@@ -295,7 +334,7 @@ const mechanics = [
       if (pressed === undefined) return;
       const held = t - pressed;
       signal.textContent = held >= delay ? '¡YA! Soltá' : 'Está pasando el último visitante…';
-      if (held >= delay + 1.15) finish(false);
+      if (held >= delay + releaseWindow) finish(false);
     };
   },
 ];
