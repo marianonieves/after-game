@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validar resultado | After-game</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080808;color:#f5f4ec;font:17px system-ui;padding:24px}main{max-width:440px;margin:6vh auto}h1{color:#53d9ee;font:900 clamp(2rem,8vw,3rem) Impact,system-ui,sans-serif;text-transform:uppercase}form,label{display:grid;gap:8px}form{gap:15px}input,button{font:inherit;padding:10px;border-radius:5px;width:100%;min-width:0}input{background:#15191a;color:inherit;border:1px solid #697678;color-scheme:dark}button{background:#53d9ee;color:#080e10;border:0;font-weight:800;cursor:pointer}output{display:block;margin-top:16px;font-weight:800}#code{text-transform:uppercase}
+</style>
+<main>
+<h1>Validar resultado</h1>
+<p>Ingresá los datos del comprobante. Usá la hora de Buenos Aires, incluidos los segundos.</p>
+<form>
+<label>Código<input id="code" name="code" required maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<label>Fecha<input name="date" type="date" required></label>
+<label>Hora (HH:MM:SS)<input name="time" required maxlength="8" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" placeholder="19:42:08"></label>
+<button type="submit">Validar</button>
+</form>
+<output role="status"></output>
+<p>Modo de prueba. El validador comprueba que el código corresponde a la fecha y hora ingresadas.</p>
+</main>
+<script src="result-service.js"></script>
+<script>
+const form = document.querySelector('form');
+const output = document.querySelector('output');
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const fields = new FormData(form);
+  const button = form.querySelector('button');
+  button.disabled = true;
+  output.textContent = 'Validando…';
+  try {
+    const valid = await window.resultService.validate(
+      fields.get('code').toUpperCase(), fields.get('date') + 'T' + fields.get('time'));
+    output.textContent = valid ? 'Código válido de prueba' : 'Código inválido';
+  } catch {
+    output.textContent = 'No se pudo validar. Reintentá.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>

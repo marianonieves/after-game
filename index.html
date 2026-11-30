@@ -24,11 +24,13 @@ button:active{box-shadow:0 2px #287e89}
 .timer,.track,.socket{background:#293134}.timer span,.target{background:var(--cyan)}.socket{border-color:var(--cyan)}.marker{background:var(--paper)}
 .signal{color:var(--cyan)}.token{background:#ffce69;color:#412606;box-shadow:0 4px #9e6339;border-radius:50%}
 @media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
+.result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 5"></div><span id="points">0 pts</span></header>
 <section id="stage" aria-label="After-game"></section>
 </main>
+<script src="result-service.js"></script>
 <script>
 const stage = document.querySelector('#stage');
 const steps = document.querySelector('#steps');
@@ -54,6 +56,34 @@ function panel(title, description, label, intro = false) {
   stage.innerHTML = '<div class="center' + (intro ? ' intro' : '') + '"><h1>' + title + '</h1><p>' + description + '</p><button type="button">' + label + '</button></div>';
   stage.querySelector('button').onclick = () => { completed = 0; progress(); play(); };
 }
+async function showResult(wonAt) {
+  panel('Resultado', '¡Completaste las cinco pruebas! · +1 punto', 'Jugar otra ronda');
+  const button = stage.querySelector('button');
+  button.disabled = true;
+  const receipt = document.createElement('p');
+  receipt.setAttribute('role', 'status');
+  receipt.textContent = 'Generando comprobante de prueba…';
+  button.before(receipt);
+  try {
+    const {code, issuedAt} = await window.resultService.issue(wonAt);
+    const [date, time] = window.resultService.localTime(new Date(issuedAt)).split('T');
+    const badge = document.createElement('strong');
+    badge.className = 'result-code';
+    badge.textContent = code;
+    receipt.replaceChildren(badge, document.createElement('br'),
+      date.split('-').reverse().join('/') + ' ' + time + ' · Buenos Aires',
+      document.createElement('br'), 'Comprobante de prueba');
+  } catch {
+    receipt.textContent = 'No se pudo generar el comprobante de prueba.';
+    const retry = document.createElement('button');
+    retry.textContent = 'Reintentar emisión';
+    retry.onclick = () => showResult(wonAt);
+    button.before(retry);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function finish(success) {
   if (!active) return;
   active = false;
@@ -66,7 +96,7 @@ function finish(success) {
   if (completed === games.length) {
     score++;
     progress();
-    panel('¡Cerraste!', '5/5 pruebas superadas · +1 punto', 'Jugar otra ronda');
+    void showResult(new Date());
     return;
   }
   progress();
