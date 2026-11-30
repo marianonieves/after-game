@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>After-game</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111020;color:#f9f0dd;font:17px system-ui;min-height:100svh;display:grid;place-items:center;padding:16px;background-image:radial-gradient(ellipse at top,#302449,transparent 68%)}main{width:min(100%,720px)}header{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;font-weight:800}#steps{display:flex;gap:5px}#steps i{width:18px;height:8px;background:#50435f;border-radius:5px}#steps .done{background:#aef584}#stage{height:clamp(395px,68svh,560px);position:relative;overflow:hidden;border:2px solid #655278;border-radius:24px;background:#201830;box-shadow:0 10px 0 #0a0810}#stage:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,#0002 5px 6px);pointer-events:none}.center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;justify-items:center}h1,h2,p{margin:0}h1{font-size:clamp(3rem,11vw,6rem);font-weight:1000;letter-spacing:-.085em;color:#ffce69;text-shadow:4px 5px #853b68;line-height:1}h2{font-size:clamp(2rem,7vw,3.5rem);line-height:1}p{margin:12px 0 20px}.instruction{position:absolute;top:34px;left:12px;right:12px;text-align:center;pointer-events:none}.instruction p{margin:7px 0}button{font:inherit;font-weight:850;color:#20152c;background:#ffce69;border:0;border-radius:10px;padding:12px 22px;cursor:pointer;box-shadow:0 4px #9e6339;touch-action:none}button:focus-visible{outline:3px solid white;outline-offset:4px}button:active{transform:translateY(2px);box-shadow:0 2px #9e6339}.timer{position:absolute;inset:0 0 auto;height:8px;background:#493954}.timer span{display:block;height:100%;background:#ff75b5}.board{position:absolute;left:6%;top:37%;width:88%;height:54%;touch-action:none;user-select:none}.token,.plug,.socket{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center}.token:active,.plug:active{transform:translate(-50%,-50%)}.token{border-radius:50%;width:49px;height:49px;padding:0;border:4px double #905021}.plug,.socket{width:66px;height:66px;border-radius:16px;font-size:32px;padding:0}.socket{background:#433659;border:2px dashed #aef584}.track{position:absolute;left:6%;right:6%;top:26%;height:38px;background:#493954;border-radius:8px}.target,.marker{position:absolute;height:100%;border-radius:5px}.target{background:#aef584}.marker{width:6px;background:white;transform:translateX(-50%)}.hit,.hold{position:absolute;bottom:9%;left:50%;translate:-50% 0;white-space:nowrap}.signal{position:absolute;inset:6% 0 auto;text-align:center;font-size:1.5rem;font-weight:900;color:#ffce69}canvas{width:100%;height:100%;display:block}
+
+:root{--cyan:#53d9ee;--paper:#f5f4ec;--line:#3c4649}
+body{color:var(--paper);background:#080808;background-image:radial-gradient(ellipse at top,#232b2d,transparent 65%)}
+header{color:var(--cyan);text-transform:uppercase;letter-spacing:.075em;font-size:.84rem}
+#steps i{background:#354043}#steps .done{background:var(--cyan)}
+#stage{background:#101313;border-color:var(--line);border-radius:9px;box-shadow:0 10px 0 #000}
+#stage::before{opacity:.42}
+.center h1,.instruction h2{font-family:Impact,"Arial Narrow","Franklin Gothic Heavy",system-ui,sans-serif;text-transform:uppercase;color:var(--cyan);text-shadow:3px 4px #000;letter-spacing:-.045em}
+.center h1{font-size:clamp(2.65rem,9vw,5rem)}
+.intro{z-index:0;isolation:isolate;right:0;justify-items:start;text-align:left;place-content:center start;padding-left:clamp(20px,6vw,48px)}
+.intro::before{content:"";position:absolute;z-index:-1;inset:0;background:#050505 url(brindis.webp) right center/auto 100% no-repeat}
+.intro::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#050505 34%,#050505e8 48%,#05050538 80%);pointer-events:none}
+.intro p{max-width:29ch;text-shadow:0 2px 4px #000}
+button{background:var(--cyan);color:#080e10;box-shadow:0 4px #287e89;border-radius:5px}
+button:active{box-shadow:0 2px #287e89}
+.intro button{padding-inline:34px;clip-path:polygon(2% 8%,99% 0,96% 18%,100% 27%,97% 41%,100% 58%,97% 72%,99% 91%,0 100%,3% 81%,0 68%,3% 51%,0 32%,4% 20%)}
+.timer,.track,.socket{background:#293134}.timer span,.target{background:var(--cyan)}.socket{border-color:var(--cyan)}.marker{background:var(--paper)}
+.signal{color:var(--cyan)}.token{background:#ffce69;color:#412606;box-shadow:0 4px #9e6339;border-radius:50%}
+@media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
+</style>
+<main>
+<header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 5"></div><span id="points">0 pts</span></header>
+<section id="stage" aria-label="After-game"></section>
+</main>
+<script>
+const stage = document.querySelector('#stage');
+const steps = document.querySelector('#steps');
+const points = document.querySelector('#points');
+const games = [
+  ['¡Juntá!', 'Tocá las tres fichas.', 6],
+  ['¡Encajá!', 'Arrastrá el enchufe hasta la toma.', 6],
+  ['¡Frená!', 'Apretá FRENAR cuando la marca esté en la zona celeste.', 6],
+  ['¡Dibujá!', 'Seguí el cable desde el punto amarillo.', 7],
+  ['¡Aguantá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7],
+];
+let score = 0;
+let completed = 0;
+let frame;
+let between;
+let active = false;
+function progress() {
+  steps.innerHTML = Array.from({length:5}, (_, i) => i < completed ? '<i class="done"></i>' : '<i></i>').join('');
+  steps.setAttribute('aria-label', completed + ' de 5');
+  points.textContent = score + ' pts';
+}
+function panel(title, description, label, intro = false) {
+  stage.innerHTML = '<div class="center' + (intro ? ' intro' : '') + '"><h1>' + title + '</h1><p>' + description + '</p><button type="button">' + label + '</button></div>';
+  stage.querySelector('button').onclick = () => { completed = 0; progress(); play(); };
+}
+function finish(success) {
+  if (!active) return;
+  active = false;
+  cancelAnimationFrame(frame);
+  if (!success) {
+    panel('Fin de ronda', completed + '/5 pruebas superadas · +0 puntos', 'Reintentar');
+    return;
+  }
+  completed++;
+  if (completed === games.length) {
+    score++;
+    progress();
+    panel('¡Cerraste!', '5/5 pruebas superadas · +1 punto', 'Jugar otra ronda');
+    return;
+  }
+  progress();
+  stage.innerHTML = '<div class="center"><h2>¡Listo!</h2><p>' + completed + '/5 pruebas superadas</p></div>';
+  between = setTimeout(play, 620);
+}
+function play() {
+  clearTimeout(between);
+  const [title, tip, seconds] = games[completed];
+  stage.innerHTML = '<div class="timer"><span></span></div><div class="instruction"><h2>' + title + '</h2><p>' + tip + '</p></div><div class="board"></div>';
+  const board = stage.querySelector('.board');
+  const bar = stage.querySelector('.timer span');
+  const start = performance.now();
+  active = true;
+  const elapsed = () => (performance.now() - start) / 1000;
+  const award = () => finish(elapsed() < seconds);
+  const update = mechanics[completed](board, award, elapsed);
+  function tick(now) {
+    if (!active) return;
+    const time = (now - start) / 1000;
+    if (time >= seconds) { finish(false); return; }
+    bar.style.width = 100 * (1 - time / seconds) + '%';
+    update?.(time);
+    if (active) frame = requestAnimationFrame(tick);
+  }
+  frame = requestAnimationFrame(tick);
+}
+function place(el, x, y) {
+  el.style.left = x + '%';
+  el.style.top = y + '%';
+}
+const mechanics = [
+  (board, award) => {
+    let remaining = 3;
+    const tokens = Array.from({length: 3}, (_, i) => {
+      const el = document.createElement('button');
+      el.className = 'token';
+      el.textContent = '★';
+      el.setAttribute('aria-label', 'Ficha ' + (i + 1));
+      el.onclick = () => { el.remove(); if (--remaining === 0) award(); };
+      board.append(el);
+      return {el, phase: Math.random() * 2};
+    });
+    const move = t => tokens.forEach(({el, phase}, i) => {
+      place(el, 19 + 31 * i + 9 * Math.sin(t * 3 + phase), 50 + 28 * Math.cos(t * (2.5 + i * .2) + phase));
+    });
+    move(0);
+    return move;
+  },
+  (board, award) => {
+    board.innerHTML = '<div class="socket" aria-label="Tomacorriente">◉</div><button class="plug" aria-label="Enchufe">🔌</button>';
+    const plug = board.querySelector('.plug');
+    const socket = board.querySelector('.socket');
+    const y = 30 + Math.random() * 40;
+    const reset = () => place(plug, 16, 70);
+    reset();
+    place(socket, 82, y);
+    let pointer;
+    plug.onpointerdown = e => {
+      if (pointer !== undefined) return;
+      pointer = e.pointerId;
+      plug.setPointerCapture(pointer);
+    };
+    plug.onpointermove = e => {
+      if (e.pointerId !== pointer) return;
+      const r = board.getBoundingClientRect();
+      place(plug, (e.clientX-r.left)/r.width*100, (e.clientY-r.top)/r.height*100);
+    };
+    plug.onpointerup = e => {
+      if (e.pointerId !== pointer) return;
+      pointer = undefined;
+      const r = socket.getBoundingClientRect();
+      if (Math.hypot(e.clientX-r.left-r.width/2, e.clientY-r.top-r.height/2) <= 37) award();
+      else reset();
+    };
+    plug.onpointercancel = () => { pointer = undefined; reset(); };
+  },
+  (board, award, elapsed) => {
+    board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit">Frenar</button>';
+    const left = 25 + Math.random() * 43;
+    const width = 16;
+    const target = board.querySelector('.target');
+    const marker = board.querySelector('.marker');
+    const position = t => 100 * (1 - Math.abs((t % 2.2) / 1.1 - 1));
+    target.style.left = left + '%';
+    target.style.width = width + '%';
+    board.querySelector('button').onclick = () => {
+      const x = position(elapsed());
+      if (x >= left && x <= left + width) award();
+      else finish(false);
+    };
+    return t => { marker.style.left = position(t) + '%'; };
+  },
+  (board, award) => {
+    const canvas = document.createElement('canvas');
+    board.append(canvas);
+    const ctx = canvas.getContext('2d');
+    let index = 0;
+    let pointer;
+    let previous;
+    const flip = Math.random() < .5;
+    const points = Array.from({length:41}, (_, i) => {
+      const x = i/40;
+      return [.12+.76*x, .5+(flip ? 1 : -1)*.24*Math.sin(2*Math.PI*x)];
+    });
+    function draw() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const scale = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(w*scale) || canvas.height !== Math.round(h*scale)) {
+        canvas.width = Math.round(w*scale);
+        canvas.height = Math.round(h*scale);
+      }
+      ctx.setTransform(scale,0,0,scale,0,0);
+      ctx.clearRect(0,0,w,h);
+      for (const [end,color] of [[40,'#3c4649'],[index,'#53d9ee']]) {
+        ctx.beginPath();
+        points.slice(0,end+1).forEach(([x,y],i)=>i ? ctx.lineTo(x*w,y*h) : ctx.moveTo(x*w,y*h));
+        ctx.lineWidth=24;
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
+        ctx.strokeStyle=color;
+        ctx.stroke();
+      }
+      for (const [i,color] of [[0,'#ffce69'],[40,'#ff75b5']]) {
+        ctx.beginPath();
+        ctx.arc(points[i][0]*w,points[i][1]*h,10,0,2*Math.PI);
+        ctx.fillStyle=color;
+        ctx.fill();
+      }
+    }
+    const local = e => {
+      const r = canvas.getBoundingClientRect();
+      return [e.clientX-r.left,e.clientY-r.top];
+    };
+    function near([x,y], i) {
+      return Math.hypot(x-points[i][0]*canvas.clientWidth,y-points[i][1]*canvas.clientHeight) <= 22;
+    }
+    canvas.onpointerdown = e => {
+      if (pointer !== undefined || !near(local(e),0)) return;
+      pointer=e.pointerId;
+      previous=local(e);
+      canvas.setPointerCapture(pointer);
+    };
+    canvas.onpointermove = e => {
+      if (pointer !== e.pointerId) return;
+      const current=local(e);
+      const count=Math.max(1,Math.ceil(Math.hypot(current[0]-previous[0],current[1]-previous[1])/5));
+      for(let i=1;i<=count;i++) {
+        const sample=previous.map((x,k)=>x+(current[k]-x)*i/count);
+        if (!near(sample,index) && !near(sample,index+1)) { index=0; pointer=undefined; break; }
+        while(index<40 && near(sample,index+1)) index++;
+        if(index===40) { award(); return; }
+      }
+      previous=current;
+    };
+    canvas.onpointerup = canvas.onpointercancel = e => {
+      if(pointer===e.pointerId) { pointer=undefined; index=0; }
+    };
+    draw();
+    return draw;
+  },
+  (board, award, elapsed) => {
+    board.innerHTML = '<div class="signal">Persiana lista</div><button class="hold">Mantené apretado</button>';
+    const button = board.querySelector('button');
+    const signal = board.querySelector('.signal');
+    const delay = 1.4 + Math.random() * 1.45;
+    let pressed;
+    let pointer;
+    function release() {
+      if (pressed === undefined || !active) return;
+      const held = elapsed() - pressed;
+      if (held >= delay && held < delay + 1.15) award();
+      else finish(false);
+    }
+    function press() { pressed ??= elapsed(); }
+    button.onpointerdown = e => {
+      if (pressed !== undefined) return;
+      pointer = e.pointerId;
+      button.setPointerCapture(pointer);
+      press();
+    };
+    button.onpointerup = e => { if (e.pointerId === pointer) release(); };
+    button.onpointercancel = e => { if (e.pointerId === pointer) finish(false); };
+    button.onkeydown = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); press(); } };
+    button.onkeyup = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); release(); } };
+    return t => {
+      if (pressed === undefined) return;
+      const held = t - pressed;
+      signal.textContent = held >= delay ? '¡YA! Soltá' : 'Está pasando el último visitante…';
+      if (held >= delay + 1.15) finish(false);
+    };
+  },
+];
+progress();
+panel('After-game', 'Cerrá el arcade. Superá las cinco pruebas seguidas para ganar un punto.', 'Jugar', true);
+</script>
