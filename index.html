@@ -262,5 +262,15 @@ const mechanics = [
   },
 ];
 progress();
-panel('After-game', 'Cerrá el arcade. Superá las cinco pruebas seguidas para ganar un punto.', 'Jugar', true);
+function isMobileBrowser(device) {
+  return device.userAgentData?.mobile === true ||
+    /\b(Android|iPhone|iPad|iPod)\b/i.test(device.userAgent) ||
+    (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+}
+
+if (isMobileBrowser(navigator)) {
+  panel('After-game', 'Cerrá el arcade. Superá las cinco pruebas seguidas para ganar un punto.', 'Jugar', true);
+} else {
+  stage.innerHTML = '<div class="center intro"><h1>After-game</h1><p>Abrí este link en tu celular o tablet para jugar.</p></div>';
+}
 </script>
