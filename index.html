@@ -80,6 +80,15 @@ button:active{box-shadow:0 2px #287e89}
 .shutter-portal{position:absolute;inset:4% 34% 0;border:4px solid #637275;border-bottom:0;border-radius:6px 6px 0 0;background:#222b2d;box-shadow:inset 0 12px 18px #000;z-index:1}
 .shutter-slat{position:absolute;inset:4% 34% 0;transform-origin:top;background:repeating-linear-gradient(#68787a 0 6px,#364447 6px 9px);border:3px solid #849598;border-radius:6px 6px 0 0;z-index:3}
 .shutter-guest{position:absolute;bottom:3px;transform:translateX(-50%);font-size:clamp(1.55rem,8vw,2.35rem);line-height:1.15;z-index:2}
+.happy-hour-board{gap:14px}
+.happy-hour-board .wait-sign{width:min(100%,270px);padding:10px 8px;border:2px solid #79513c;border-radius:8px;background:#2a211c;font-size:clamp(1.15rem,5.5vw,1.75rem)}
+.happy-hour-board .wait-sign.ready{border-color:#cbef77;background:#202f20;box-shadow:0 0 18px #cbef7755}
+.bell-button{display:grid;place-items:center;gap:2px;min-width:132px;padding:8px 16px;background:#ffce69;box-shadow:0 5px #98623f}
+.bell-button span{font-size:2rem;line-height:1.15}
+.freezer{position:absolute;top:0;left:50%;translate:-50% 0;display:grid;justify-items:center;gap:2px;padding:5px 12px;border:3px solid #6c939e;border-top:7px solid #a8d5df;border-radius:5px 5px 12px 12px;background:#263d47;color:var(--paper);font-size:.75rem;font-weight:850;white-space:nowrap}
+.freezer span{font-size:1.4rem;line-height:1.15}
+.freezer-board .socket{color:#172124;border:3px solid #9aadb2;background:#d6e3e5}
+.freezer-cord{position:absolute;height:4px;border-radius:4px;background:#9aa8a8;transform-origin:left center;pointer-events:none}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -98,7 +107,7 @@ const games = [
     ['¡Prendé la pista!', 'Tocá todos los destellos.', 6, {icon:'✦', label:'Destello', color:'#cbef77'}],
   ],
   [
-    ['¡Encajá!', 'Arrastrá el enchufe hasta la toma.', 6, {item:'🔌', target:'◉', itemLabel:'Enchufe', targetLabel:'Tomacorriente'}],
+    ['¡Conectá el freezer!', 'Necesitamos más hielo. Arrastrá el enchufe hasta la toma.', 6, {freezer:true, item:'🔌', target:'••', itemLabel:'Enchufe del freezer', targetLabel:'Tomacorriente'}],
     ['¡Estacioná!', 'Arrastrá el auto hasta el estacionamiento.', 6, {item:'🚗', target:'🅿️', itemLabel:'Auto', targetLabel:'Estacionamiento'}],
     ['¡A la mesa!', 'Arrastrá el vaso hasta el posavasos.', 6, {item:'🍺', target:'◉', itemLabel:'Vaso', targetLabel:'Posavasos'}],
   ],
@@ -122,7 +131,7 @@ const games = [
     ['¡Reciclá!', 'Tocá las botellas. Evitá los vasos.', 6, {good:'🍾', bad:'🥛', goodLabel:'Botella', badLabel:'Vaso'}],
   ],
   [
-    ['¡No toques!', 'Tocá el botón solo cuando el cartel diga AHORA.', 6, {wait:'ESPERÁ', decoy:'CASI…', go:'AHORA', action:'Tocar'}],
+    ['¡Tocá la campana!', 'Tocala solo cuando el cartel diga HAPPY HOUR.', 6, {wait:'BAR ABIERTO', decoy:'YA CASI…', go:'HAPPY HOUR', action:'Tocar campana'}],
     ['¡Abrí la puerta!', 'Tocá ABRIR cuando la aguja esté en el centro verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
   ],
   [
@@ -445,10 +454,27 @@ const mechanics = [
     const reversed = Math.random() < .5;
     const left = randomBetween(14, 24);
     const right = randomBetween(76, 86);
-    const plugY = randomBetween(24, 76);
-    const reset = () => place(plug, reversed ? right : left, plugY);
+    const minY = variant.freezer ? 66 : 24;
+    const plugY = randomBetween(minY, 76);
+    let cord;
+    if (variant.freezer) {
+      board.classList.add('freezer-board');
+      board.insertAdjacentHTML('afterbegin', '<div class="freezer-cord" aria-hidden="true"></div><div class="freezer"><span aria-hidden="true">🧊</span>FREEZER</div>');
+      cord = board.querySelector('.freezer-cord');
+    }
+    const movePlug = (x, y) => {
+      place(plug, x, y);
+      if (!cord) return;
+      const endX = board.clientWidth * (x - 50) / 100;
+      const endY = board.clientHeight * y / 100 - 44;
+      cord.style.left = '50%';
+      cord.style.top = '44px';
+      cord.style.width = Math.hypot(endX, endY) + 'px';
+      cord.style.transform = 'rotate(' + Math.atan2(endY, endX) + 'rad)';
+    };
+    const reset = () => movePlug(reversed ? right : left, plugY);
     reset();
-    place(socket, reversed ? left : right, randomBetween(24, 76));
+    place(socket, reversed ? left : right, randomBetween(minY, 76));
     let pointer;
     plug.onpointerdown = e => {
       if (pointer !== undefined) return;
@@ -458,7 +484,7 @@ const mechanics = [
     plug.onpointermove = e => {
       if (e.pointerId !== pointer) return;
       const r = board.getBoundingClientRect();
-      place(plug, (e.clientX-r.left)/r.width*100, (e.clientY-r.top)/r.height*100);
+      movePlug((e.clientX-r.left)/r.width*100, (e.clientY-r.top)/r.height*100);
     };
     plug.onpointerup = e => {
       if (e.pointerId !== pointer) return;
@@ -684,24 +710,25 @@ const mechanics = [
   },
   (board, award, _elapsed, variant) => {
     if (variant.door) return mechanics[2](board, award, _elapsed, variant);
-    board.classList.add('wait-board');
-    board.innerHTML = '<div class="wait-sign"></div><button type="button"></button>';
+    board.classList.add('wait-board', 'happy-hour-board');
+    board.innerHTML = '<div class="wait-sign" aria-live="polite"></div><button class="bell-button" type="button"><span aria-hidden="true">🔔</span></button>';
     const sign = board.querySelector('.wait-sign');
     const button = board.querySelector('button');
-    button.textContent = variant.action;
+    button.append(variant.action);
     const start = randomBetween(1.7, 3.6);
     const windowEnd = start + 1.65;
     let ready = false;
     button.onclick = () => {
       if (!active) return;
       if (ready) award();
-      else finish(false);
+      else finish(false, 'Todavía no era Happy Hour.');
     };
     const update = time => {
       ready = time >= start && time < windowEnd;
       sign.classList.toggle('ready', ready);
-      sign.textContent = ready ? variant.go : time >= .65 && time < 1.15 ? variant.decoy : variant.wait;
-      if (time >= windowEnd) finish(false);
+      const message = ready ? variant.go : time >= .65 && time < 1.15 ? variant.decoy : variant.wait;
+      if (sign.textContent !== message) sign.textContent = message;
+      if (time >= windowEnd) finish(false, 'Se pasó el Happy Hour.');
     };
     update(0);
     return update;
