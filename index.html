@@ -28,6 +28,11 @@ button:active{box-shadow:0 2px #287e89}
 .result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf}
 .countdown{font:900 clamp(4rem,22vw,9rem)/1 Impact,system-ui,sans-serif;color:var(--cyan);text-shadow:3px 4px #000}.countdown-tip{max-width:34ch}
 .marker-icon{display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
+.photo-board .track{height:64px;top:18%;background:#1b2c41}
+.photo-board .target{border:2px solid #ff9fca;background:#ff9fca24}
+.photo-board .marker{width:2rem;color:#fff2a9;font-size:1.8rem;pointer-events:none}
+.photo-board .hit{bottom:7%;min-width:150px;min-height:56px}
+.photo-board.in-focus .target{background:#ff9fca55;box-shadow:0 0 12px #ff9fca80}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 pts</span></header>
@@ -51,7 +56,7 @@ const games = [
   ],
   [
     ['¡Frená!', 'Apretá FRENAR cuando la marca esté en la zona celeste.', 6, {button:'Frenar', marker:'', color:'#53d9ee'}],
-    ['¡Sacá la foto!', 'Apretá FOTO cuando la cámara esté en la zona rosa.', 6, {button:'Foto', marker:'📷', color:'#ff9fca'}],
+    ['¡Sacá la foto!', 'Tocá FOTO cuando la estrella esté dentro del visor.', 6, {button:'📷 Foto', marker:'★', photo:true}],
     ['¡Aterrizá!', 'Apretá ATERRIZAR cuando el cohete esté en la zona verde.', 6, {button:'Aterrizar', marker:'🚀', color:'#cbef77'}],
   ],
   [
@@ -251,15 +256,17 @@ const mechanics = [
   },
   (board, award, elapsed, variant) => {
     board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit"></button>';
-    const width = randomBetween(14, 24);
-    const left = randomBetween(12, 88 - width);
-    const period = randomBetween(1.55, 2.75);
-    const offset = randomBetween(0, period);
+    const photo = variant.photo;
+    const width = photo ? 34 : randomBetween(14, 24);
+    const left = photo ? 33 : randomBetween(12, 88 - width);
+    const period = photo ? randomBetween(2.8, 3.3) : randomBetween(1.55, 2.75);
+    const offset = photo ? 0 : randomBetween(0, period);
+    if (photo) board.classList.add('photo-board');
     const target = board.querySelector('.target');
     const marker = board.querySelector('.marker');
     const button = board.querySelector('.hit');
     button.textContent = variant.button;
-    target.style.backgroundColor = variant.color;
+    if (!photo) target.style.backgroundColor = variant.color;
     if (variant.marker) {
       marker.classList.add('marker-icon');
       marker.textContent = variant.marker;
@@ -267,12 +274,25 @@ const mechanics = [
     const position = t => 100 * (1 - Math.abs(((t + offset) % period) / (period / 2) - 1));
     target.style.left = left + '%';
     target.style.width = width + '%';
-    button.onclick = () => {
-      const x = position(elapsed());
-      if (x >= left && x <= left + width) award();
+    let visibleX = 0;
+    const inTarget = x => x >= left && x <= left + width;
+    const shoot = () => {
+      if (!active) return;
+      if (inTarget(photo ? visibleX : position(elapsed()))) award();
       else finish(false);
     };
-    const move = t => { marker.style.left = position(t) + '%'; };
+    button.onclick = event => {
+      // Photo taps fire on contact. Keyboard activation still uses click.
+      if (!photo || event.detail === 0) shoot();
+    };
+    if (photo) button.onpointerdown = event => {
+      if (event.button === 0 && event.isPrimary) shoot();
+    };
+    const move = t => {
+      visibleX = position(t);
+      marker.style.left = visibleX + '%';
+      if (photo) board.classList.toggle('in-focus', inTarget(visibleX));
+    };
     move(0);
     return move;
   },
