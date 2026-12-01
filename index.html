@@ -103,7 +103,11 @@ button:active{box-shadow:0 2px #287e89}
 .cocktail-glass{position:relative;width:92px;height:100%;max-height:140px;min-height:48px;overflow:hidden;border:3px solid #9abaa9;border-radius:7px 7px 16px 16px;background:#253331}
 .cocktail-liquid{position:absolute;inset:auto 0 0;height:0;background:var(--drink-color);box-shadow:inset 0 5px #fff4}
 .cocktail-line{position:absolute;inset:auto 0;height:3px;background:var(--paper);opacity:.55}
-.cocktail-line.current{height:7px;background:#abef82;opacity:1}
+.cocktail-line.current{background:#abef82;opacity:1}
+.cocktail-zone{position:absolute;inset:auto 0;background:#abef8240;border-block:1px solid #abef82}
+.cocktail-controls{display:flex;justify-content:center;gap:5px;width:100%}
+.cocktail-controls button{padding:6px 4px;flex:1;font-size:.85rem;line-height:1.15}
+.cocktail-controls button:disabled{opacity:.45;cursor:default;box-shadow:none}
 .cocktail-lemon{position:absolute;top:3px;right:4px}
 .cocktail-action{min-height:46px}
 </style>
@@ -160,8 +164,8 @@ const games = [
     ['¡Barra llena!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:4}],
   ],
   [
-    ['¡Prepará un fernet!', 'Serví 30% de fernet y completá con 70% de cola.', 10, {spirit:'Fernet', mixer:'Cola', color:'#543017'}],
-    ['¡Prepará un gin tonic!', 'Serví 30% de gin, completá con 70% de tónica y agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}],
+    ['¡Prepará un fernet!', 'Mantené y soltá en verde: 30% fernet, 70% Coca.', 10, {spirit:'Fernet', mixer:'Coca', color:'#543017'}],
+    ['¡Prepará un gin tonic!', 'Mantené y soltá en verde: 30% gin, 70% tónica. Agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}],
   ],
 ];
 const roundLength = 10;
@@ -891,66 +895,121 @@ const mechanics = [
   },
   (board, award, elapsed, recipe) => {
     board.classList.add('cocktail-board');
-    board.innerHTML = '<div class="cocktail-step" aria-live="polite"></div><div class="cocktail-glass" aria-hidden="true"><div class="cocktail-liquid"></div><i class="cocktail-line"></i><i class="cocktail-line"></i><span class="cocktail-lemon" hidden>🍋</span></div><button type="button" class="cocktail-action"></button>';
+    board.innerHTML = '<div class="cocktail-step" aria-live="polite"></div><div class="cocktail-glass" aria-hidden="true"><div class="cocktail-liquid"></div><div class="cocktail-zone"></div><i class="cocktail-line current"></i><span class="cocktail-lemon" hidden>🍋</span></div><div class="cocktail-controls"></div>';
     const step = board.querySelector('.cocktail-step');
     const liquid = board.querySelector('.cocktail-liquid');
-    const lines = [...board.querySelectorAll('.cocktail-line')];
-    const button = board.querySelector('button');
+    const zone = board.querySelector('.cocktail-zone');
+    const line = board.querySelector('.cocktail-line');
+    const controls = board.querySelector('.cocktail-controls');
     const ingredients = [recipe.spirit, recipe.mixer];
     const amounts = [30, 70];
-    const rate = 42;
+    const tolerance = 10;
+    const capacity = 125;
+    const rate = 34;
     let ingredient = 0;
     let base = 0;
     let startedAt;
+    let input;
 
+    const height = amount => 100 * amount / capacity + '%';
     board.style.setProperty('--drink-color', recipe.color);
-    lines[0].style.bottom = 30 / 1.1 + '%';
-    function prompt() {
-      if (ingredient === ingredients.length) {
-        step.textContent = 'Agregá el limón';
-        button.textContent = '🍋 Agregar limón';
-        return;
-      }
-      const amount = amounts[ingredient];
-      step.textContent = ingredients[ingredient] + ' · ' + amount + '%';
-      button.textContent = 'Servir ' + ingredients[ingredient].toLowerCase();
-      lines.forEach((line, i) => line.classList.toggle('current', i === ingredient));
-      lines[1].style.bottom = (base + 70) / 1.1 + '%';
-    }
-
-    function fill(time) {
-      const amount = (time - startedAt) * rate;
-      liquid.style.height = Math.min(100, (base + amount) / 1.1) + '%';
-      return amount;
-    }
-
-    button.onclick = () => {
-      if (!active) return;
-      if (ingredient === ingredients.length) {
+    const buttons = ingredients.map((name, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cocktail-action';
+      button.textContent = name + ' ' + amounts[i] + '%';
+      controls.append(button);
+      return button;
+    });
+    let lemon;
+    if (recipe.lemon) {
+      lemon = document.createElement('button');
+      lemon.type = 'button';
+      lemon.className = 'cocktail-action';
+      lemon.textContent = '🍋 Rodaja de limón';
+      lemon.onclick = () => {
+        if (!active || ingredient !== amounts.length) return;
+        lemon.disabled = true;
         board.querySelector('.cocktail-lemon').hidden = false;
         award();
+      };
+      controls.append(lemon);
+    }
+
+    function prompt() {
+      buttons.forEach((button, i) => { button.disabled = i !== ingredient; });
+      const done = ingredient === amounts.length;
+      if (lemon) lemon.disabled = !done;
+      zone.hidden = line.hidden = done;
+      if (done) {
+        step.textContent = 'Agregá la rodaja de limón';
         return;
       }
-      if (startedAt === undefined) {
-        startedAt = elapsed();
-        button.textContent = 'Parar';
-        return;
-      }
-      const amount = fill(elapsed());
+      const target = base + amounts[ingredient];
+      step.textContent = 'Mantené y soltá en verde';
+      zone.style.bottom = height(target - tolerance);
+      zone.style.height = height(2 * tolerance);
+      line.style.bottom = height(target);
+    }
+
+    function press(i, source) {
+      if (!active || ingredient !== i || startedAt !== undefined) return false;
+      startedAt = elapsed();
+      input = source;
+      return true;
+    }
+
+    function release(i, source) {
+      if (!active || ingredient !== i || startedAt === undefined || source !== input) return;
+      const amount = (elapsed() - startedAt) * rate;
       startedAt = undefined;
-      if (base + amount >= 110) { finish(false, '¡Rebalsó el vaso!'); return; }
-      if (Math.abs(amount - amounts[ingredient]) > 4) {
-        finish(false, 'La medida de ' + ingredients[ingredient].toLowerCase() + ' quedó fuera de la marca.');
+      if (base + amount >= capacity) { finish(false, '¡Rebalsó el vaso!'); return; }
+      if (Math.abs(amount - amounts[i]) > tolerance) {
+        finish(false, 'La medida de ' + ingredients[i].toLowerCase() + ' quedó fuera de la franja verde.');
         return;
       }
       base += amount;
+      liquid.style.height = height(base);
       ingredient++;
-      if (ingredient === ingredients.length && !recipe.lemon) award();
+      if (ingredient === amounts.length && !lemon) award();
       else prompt();
-    };
+    }
+
+    function cancel(i, source) {
+      if (ingredient !== i || startedAt === undefined || source !== input) return;
+      startedAt = undefined;
+      liquid.style.height = height(base);
+    }
+
+    buttons.forEach((button, i) => {
+      button.onpointerdown = event => {
+        if (event.button === 0 && press(i, event.pointerId)) button.setPointerCapture(event.pointerId);
+      };
+      button.onpointerup = event => release(i, event.pointerId);
+      button.onpointercancel = button.onlostpointercapture = event => cancel(i, event.pointerId);
+      button.onkeydown = event => {
+        if (event.code !== 'Space' && event.code !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) press(i, event.code);
+      };
+      button.onkeyup = event => {
+        if (event.code !== 'Space' && event.code !== 'Enter') return;
+        event.preventDefault();
+        release(i, event.code);
+        if (!active) return;
+        const next = buttons[ingredient] ?? lemon;
+        if (next !== button) next?.focus();
+      };
+      button.onblur = () => {
+        if (typeof input === 'string') cancel(i, input);
+      };
+    });
     prompt();
     return time => {
-      if (startedAt !== undefined && base + fill(time) >= 110) finish(false, '¡Rebalsó el vaso!');
+      if (startedAt === undefined) return;
+      const total = base + (time - startedAt) * rate;
+      liquid.style.height = height(Math.min(capacity, total));
+      if (total >= capacity) finish(false, '¡Rebalsó el vaso!');
     };
   },
 ];
