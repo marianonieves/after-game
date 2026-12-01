@@ -59,6 +59,11 @@ button:active{box-shadow:0 2px #287e89}
 .dial{background:conic-gradient(from var(--target-start),#ff9fca66 0deg var(--target-span),transparent var(--target-span)),#1b2c41}
 #points{white-space:nowrap;letter-spacing:0}
 .redeemed-details{margin-bottom:0}
+.door-light{width:48px;height:48px;border-radius:50%;border:3px solid #ff9a9a;background:#db3e52}
+.door-light.ready{border-color:#d9ffab;background:#77d943;box-shadow:0 0 22px #77d94388}
+.door-board button{min-width:165px;min-height:52px}
+.door-board button:disabled{background:#34454a;color:var(--paper);box-shadow:none;cursor:default}
+.door-board button:not(:disabled){background:#baf87c;color:#102306}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -102,7 +107,7 @@ const games = [
   ],
   [
     ['¡No toques!', 'Tocá el botón solo cuando el cartel diga AHORA.', 6, {wait:'ESPERÁ', decoy:'CASI…', go:'AHORA', action:'Tocar'}],
-    ['¡Abrí la puerta!', 'Tocá ABRIR solo cuando el semáforo diga VERDE.', 6, {wait:'🔴 ROJO', decoy:'🟡 AMARILLO', go:'🟢 VERDE', action:'Abrir'}],
+    ['¡Abrí la puerta!', 'Esperá la luz verde y tocá ABRIR.', 6, {door:true}],
   ],
   [
     ['¡Sintonizá!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'📻 Radio', icon:'♪'}],
@@ -550,6 +555,34 @@ const mechanics = [
   },
   (board, award, _elapsed, variant) => {
     board.classList.add('wait-board');
+    if (variant.door) {
+      board.classList.add('door-board');
+      board.innerHTML = '<div class="door-light" aria-hidden="true"></div><div class="wait-sign" role="status">ROJO · ESPERÁ</div><button type="button" disabled>Abrir</button>';
+      const light = board.querySelector('.door-light');
+      const sign = board.querySelector('.wait-sign');
+      const button = board.querySelector('button');
+      const greenAt = randomBetween(1.25, 2.4);
+      const open = () => {
+        if (button.disabled || !active) return;
+        button.disabled = true;
+        award();
+      };
+      button.onpointerdown = event => {
+        if (event.button === 0 && event.isPrimary) open();
+      };
+      button.onclick = event => {
+        if (event.detail === 0) open();
+      };
+      let green = false;
+      return time => {
+        if (green || time < greenAt) return;
+        green = true;
+        light.classList.add('ready');
+        sign.classList.add('ready');
+        sign.textContent = 'VERDE · ¡ABRÍ!';
+        button.disabled = false;
+      };
+    }
     board.innerHTML = '<div class="wait-sign"></div><button type="button"></button>';
     const sign = board.querySelector('.wait-sign');
     const button = board.querySelector('button');
