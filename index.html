@@ -63,7 +63,6 @@ button:active{box-shadow:0 2px #287e89}
 .door-board .target{border-inline:2px solid #d8ffb8}
 .door-board .marker{width:4px;box-shadow:0 0 6px #111;z-index:1}
 .door-board .hit{min-width:150px;min-height:52px}
-.token.balloon,.token.balloon:active{width:64px;height:64px;background:transparent;border:0;box-shadow:none;font-size:3rem;line-height:1}
 .pour-board{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding-bottom:6px}
 .bar-counter{display:flex;align-items:flex-end;justify-content:center;gap:24px;width:100%;padding:0 12px 8px;border-bottom:8px solid #98623f;border-radius:4px;background:linear-gradient(0deg,#5f362254,transparent)}
 .beer-glass{position:relative;overflow:hidden;width:clamp(58px,19vw,85px);height:90%;max-height:130px;border:3px solid #819295;border-radius:5px 5px 15px 15px;background:#252f2e}
@@ -89,6 +88,24 @@ button:active{box-shadow:0 2px #287e89}
 .freezer span{font-size:1.4rem;line-height:1.15}
 .freezer-board .socket{color:#172124;border:3px solid #9aadb2;background:#d6e3e5}
 .freezer-cord{position:absolute;height:4px;border-radius:4px;background:#9aa8a8;transform-origin:left center;pointer-events:none}
+.bubble-board{overflow:hidden}
+.bubble-beer{position:absolute;inset:76% 18% 0;border:3px solid #e9ba6a;border-radius:12px 12px 24px 24px;background:linear-gradient(#ffe7b0 0 15%,#a65a16 16%,#663612)}
+.token.bubble,.token.bubble:active{width:49px;height:49px;border:0;background:none;box-shadow:none}
+.bubble::before{content:'';width:31px;height:31px;border-radius:50%;border:2px solid #ffe6a9;background:radial-gradient(circle at 30% 27%,#fff7d9 0 8%,#f9d98a75 12%,#d88c2359 65%);box-shadow:0 0 8px #eca34866}
+.dj-board .track{background:repeating-linear-gradient(90deg,#453530 0 10px,#221b25 10px 13px);border:2px solid #966a5b}
+.photo-board .marker{width:3.5rem;font-size:1.05rem;display:flex;justify-content:center;align-items:center;white-space:nowrap}
+.door-board .track{top:37%}
+.door-board .signal{inset:0 0 auto;font-size:clamp(1rem,5vw,1.35rem)}
+.door-board.in-focus .signal{color:#cbef77}
+.cap-board .dial{border:6px dashed #d4b795}
+.cocktail-board{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:6px;text-align:center}
+.cocktail-step{color:var(--cyan);font-weight:850}
+.cocktail-glass{position:relative;width:92px;height:100%;max-height:140px;min-height:48px;overflow:hidden;border:3px solid #9abaa9;border-radius:7px 7px 16px 16px;background:#253331}
+.cocktail-liquid{position:absolute;inset:auto 0 0;height:0;background:var(--drink-color);box-shadow:inset 0 5px #fff4}
+.cocktail-line{position:absolute;inset:auto 0;height:3px;background:var(--paper);opacity:.55}
+.cocktail-line.current{height:7px;background:#abef82;opacity:1}
+.cocktail-lemon{position:absolute;top:3px;right:4px}
+.cocktail-action{min-height:46px}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -103,7 +120,7 @@ const points = document.querySelector('#points');
 const games = [
   [
     ['¡Juntá las fichas!', 'Tocá todas las fichas de la barra.', 6, {icon:'★', label:'Ficha', count:[3, 5]}],
-    ['¡Reventá!', 'Tocá todos los globos.', 6, {icon:'🎈', label:'Globo', balloon:true}],
+    ['¡Reventá las burbujas!', 'Tocá todas las burbujas de la birra.', 6, {label:'Burbuja', bubbles:true}],
     ['¡Prendé la pista!', 'Tocá todos los destellos.', 6, {icon:'✦', label:'Destello', color:'#cbef77', count:[2, 5]}],
   ],
   [
@@ -112,8 +129,8 @@ const games = [
     ['¡A la mesa!', 'Arrastrá el vaso hasta el posavasos.', 6, {item:'🍺', target:'◉', itemLabel:'Vaso', targetLabel:'Posavasos'}],
   ],
   [
-    ['¡Frená!', 'Apretá FRENAR cuando la marca esté en la zona celeste.', 6, {button:'Frenar', marker:'', color:'#53d9ee'}],
-    ['¡Sacá la foto!', 'Tocá FOTO cuando la estrella esté dentro del visor.', 6, {button:'📷 Foto', marker:'★', photo:true}],
+    ['¡Largá el tema!', 'Tocá PLAY cuando la aguja entre en la zona celeste.', 6, {dj:true, button:'▶ Play', color:'#53d9ee'}],
+    ['¡Sacá la foto!', 'Tocá FOTO cuando las dos personas brindando entren en el visor.', 6, {button:'📷 Foto', marker:'🧑🥂🧑', photo:true}],
     ['¡Brindá!', 'Tocá BRINDAR cuando la copa esté en la zona verde.', 6, {button:'Brindar', marker:'🥂', color:'#cbef77'}],
   ],
   [
@@ -123,24 +140,28 @@ const games = [
   ],
   [
     ['¡Bajá la persiana!', 'Mantené apretado para abrir. Soltá cuando salga la última persona.', 7, {shutter:true, ready:'Esperando para salir', action:'Mantené para abrir', waiting:'Todavía está saliendo gente…'}],
-    ['¡Prepará el café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
+    ['¡El último café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
     ['¡Tirá dos birras!', 'Mantené apretado para servir. Soltá en la franja verde de cada vaso.', 8, {pour:true}],
   ],
   [
     ['¡Solo las tuyas!', 'Tocá las fichas doradas. Evitá las plateadas.', 6, {good:'🟡', bad:'⚪', goodLabel:'Ficha dorada', badLabel:'Ficha plateada'}],
-    ['¡Reciclá!', 'Tocá las botellas. Evitá los vasos.', 6, {good:'🍾', bad:'🥛', goodLabel:'Botella', badLabel:'Vaso'}],
+    ['¡Levantá la barra!', 'Retirá las botellas vacías. Dejá los vasos llenos.', 6, {good:'🍾', bad:'🍺', goodLabel:'Botella vacía', badLabel:'Vaso lleno'}],
   ],
   [
     ['¡Tocá la campana!', 'Tocala solo cuando el cartel diga HAPPY HOUR.', 6, {wait:'BAR ABIERTO', decoy:'YA CASI…', go:'HAPPY HOUR', action:'Tocar campana'}],
-    ['¡Abrí la puerta!', 'Tocá ABRIR cuando la aguja esté en el centro verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
+    ['¡Abrí la puerta!', 'Tocá ABRIR cuando el portero te dé luz verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
   ],
   [
     ['¡Subí el volumen!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'🎚️ Volumen', icon:'♪'}],
-    ['¡Abrí la caja fuerte!', 'Girá el dial y soltá en la marca rosa.', 7, {label:'🔒 Caja fuerte', icon:'✦'}],
+    ['¡Destapá la botella!', 'Girá la tapa y soltá en la marca rosa.', 7, {label:'Tapa de la botella', icon:'🍾', cap:true}],
   ],
   [
     ['¡Serví el pedido!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:3}],
     ['¡Barra llena!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:4}],
+  ],
+  [
+    ['¡Prepará un fernet!', 'Serví 30% de fernet y completá con 70% de cola.', 10, {spirit:'Fernet', mixer:'Cola', color:'#543017'}],
+    ['¡Prepará un gin tonic!', 'Serví 30% de gin, completá con 70% de tónica y agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}],
   ],
 ];
 const roundLength = 10;
@@ -426,10 +447,14 @@ const mechanics = [
   (board, award, _elapsed, variant) => {
     const [min, max] = variant.count ?? [2, 4];
     let remaining = Math.floor(randomBetween(min, max + 1));
+    if (variant.bubbles) {
+      board.classList.add('bubble-board');
+      board.insertAdjacentHTML('afterbegin', '<div class="bubble-beer" aria-hidden="true"></div>');
+    }
     const tokens = Array.from({length: remaining}, (_, i) => {
       const el = document.createElement('button');
-      el.className = variant.balloon ? 'token balloon' : 'token';
-      el.textContent = variant.icon;
+      el.className = variant.bubbles ? 'token bubble' : 'token';
+      el.textContent = variant.icon ?? '';
       if (variant.color) el.style.backgroundColor = variant.color;
       el.setAttribute('aria-label', variant.label + ' ' + (i + 1));
       el.onclick = () => { el.remove(); if (--remaining === 0) award(); };
@@ -438,7 +463,10 @@ const mechanics = [
     });
     const move = t => tokens.forEach(({el, phase, speed, height}, i) => {
       const lane = 13 + 74 * i / (tokens.length - 1);
-      place(el, lane + 4 * Math.sin(t * speed + phase), 50 + height * Math.cos(t * speed + phase));
+      const y = variant.bubbles
+        ? 85 - 72 * ((t * speed / 11 + phase / (2 * Math.PI)) % 1)
+        : 50 + height * Math.cos(t * speed + phase);
+      place(el, lane + 4 * Math.sin(t * speed + phase), y);
     });
     move(0);
     return move;
@@ -497,12 +525,17 @@ const mechanics = [
   },
   (board, award, _elapsed, variant) => {
     board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit"></button>';
-    const {photo, door} = variant;
-    const width = door ? 24 : photo ? 40 : randomBetween(48, 56);
+    const {photo, door, dj} = variant;
+    const width = door ? 24 : photo ? 62 : randomBetween(48, 56);
     const left = door || photo ? (100 - width) / 2 : randomBetween(12, 88 - width);
     const period = door ? randomBetween(2.2, 2.6) : randomBetween(3.1, 3.6);
     const offset = Math.random() < .5 ? 0 : period / 2;
-    if (door) board.classList.add('door-board');
+    if (door) {
+      board.classList.add('door-board');
+      board.insertAdjacentHTML('afterbegin', '<div class="signal"></div>');
+    }
+    if (dj) board.classList.add('dj-board');
+    const doorSign = board.querySelector('.signal');
     if (photo) board.classList.add('photo-board');
     const target = board.querySelector('.target');
     const marker = board.querySelector('.marker');
@@ -519,7 +552,10 @@ const mechanics = [
     target.style.left = left + '%';
     target.style.width = width + '%';
     let visibleX = 0;
-    const inTarget = x => x >= left && x <= left + width;
+    const inTarget = x => {
+      const photoInset = photo ? 50 * marker.offsetWidth / target.parentElement.clientWidth : 0;
+      return x >= left + photoInset && x <= left + width - photoInset;
+    };
     const shoot = () => {
       if (!active) return;
       if (inTarget(visibleX)) award();
@@ -535,7 +571,9 @@ const mechanics = [
     const move = t => {
       visibleX = position(t);
       marker.style.left = visibleX + '%';
-      board.classList.toggle('in-focus', inTarget(visibleX));
+      const ready = inTarget(visibleX);
+      board.classList.toggle('in-focus', ready);
+      if (doorSign) doorSign.textContent = ready ? '🟢 Podés pasar' : '🔴 Esperá al portero';
     };
     move(0);
     return move;
@@ -764,6 +802,7 @@ const mechanics = [
   },
   (board, award, _elapsed, variant) => {
     board.classList.add('dial-board');
+    if (variant.cap) board.classList.add('cap-board');
     board.innerHTML = '<div class="dial"><div class="dial-arm dial-target"></div><div class="dial-arm dial-pointer"></div><div class="dial-icon"></div></div><strong></strong>';
     const dial = board.querySelector('.dial');
     const target = dial.querySelector('.dial-target');
@@ -849,6 +888,70 @@ const mechanics = [
       };
       options.append(button);
     }
+  },
+  (board, award, elapsed, recipe) => {
+    board.classList.add('cocktail-board');
+    board.innerHTML = '<div class="cocktail-step" aria-live="polite"></div><div class="cocktail-glass" aria-hidden="true"><div class="cocktail-liquid"></div><i class="cocktail-line"></i><i class="cocktail-line"></i><span class="cocktail-lemon" hidden>🍋</span></div><button type="button" class="cocktail-action"></button>';
+    const step = board.querySelector('.cocktail-step');
+    const liquid = board.querySelector('.cocktail-liquid');
+    const lines = [...board.querySelectorAll('.cocktail-line')];
+    const button = board.querySelector('button');
+    const ingredients = [recipe.spirit, recipe.mixer];
+    const amounts = [30, 70];
+    const rate = 42;
+    let ingredient = 0;
+    let base = 0;
+    let startedAt;
+
+    board.style.setProperty('--drink-color', recipe.color);
+    lines[0].style.bottom = 30 / 1.1 + '%';
+    function prompt() {
+      if (ingredient === ingredients.length) {
+        step.textContent = 'Agregá el limón';
+        button.textContent = '🍋 Agregar limón';
+        return;
+      }
+      const amount = amounts[ingredient];
+      step.textContent = ingredients[ingredient] + ' · ' + amount + '%';
+      button.textContent = 'Servir ' + ingredients[ingredient].toLowerCase();
+      lines.forEach((line, i) => line.classList.toggle('current', i === ingredient));
+      lines[1].style.bottom = (base + 70) / 1.1 + '%';
+    }
+
+    function fill(time) {
+      const amount = (time - startedAt) * rate;
+      liquid.style.height = Math.min(100, (base + amount) / 1.1) + '%';
+      return amount;
+    }
+
+    button.onclick = () => {
+      if (!active) return;
+      if (ingredient === ingredients.length) {
+        board.querySelector('.cocktail-lemon').hidden = false;
+        award();
+        return;
+      }
+      if (startedAt === undefined) {
+        startedAt = elapsed();
+        button.textContent = 'Parar';
+        return;
+      }
+      const amount = fill(elapsed());
+      startedAt = undefined;
+      if (base + amount >= 110) { finish(false, '¡Rebalsó el vaso!'); return; }
+      if (Math.abs(amount - amounts[ingredient]) > 4) {
+        finish(false, 'La medida de ' + ingredients[ingredient].toLowerCase() + ' quedó fuera de la marca.');
+        return;
+      }
+      base += amount;
+      ingredient++;
+      if (ingredient === ingredients.length && !recipe.lemon) award();
+      else prompt();
+    };
+    prompt();
+    return time => {
+      if (startedAt !== undefined && base + fill(time) >= 110) finish(false, '¡Rebalsó el vaso!');
+    };
   },
 ];
 progress();
