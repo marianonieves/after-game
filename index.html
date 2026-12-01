@@ -27,7 +27,7 @@ button:active{box-shadow:0 2px #287e89}
 .result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
 .result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf}
 .countdown{font:900 clamp(4rem,22vw,9rem)/1 Impact,system-ui,sans-serif;color:var(--cyan);text-shadow:3px 4px #000}.countdown-tip{max-width:34ch}
-.marker-icon{display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
+.marker-icon{width:2rem;display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
 .photo-board .track{height:64px;top:18%;background:#1b2c41}
 .photo-board .target{border:2px solid #ff9fca;background:#ff9fca24}
 .photo-board .marker{width:2rem;color:#fff2a9;font-size:1.8rem;pointer-events:none}
@@ -55,6 +55,8 @@ button:active{box-shadow:0 2px #287e89}
 .drink-order .served{text-decoration:line-through;opacity:.55}
 .drink-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .drink-options button{min-height:44px;padding:6px 4px;font-size:.94rem}
+.board.in-focus .target{outline:2px solid var(--paper);box-shadow:0 0 10px #ffffff66}
+.dial{background:conic-gradient(from var(--target-start),#ff9fca66 0deg var(--target-span),transparent var(--target-span)),#1b2c41}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 pts</span></header>
@@ -292,18 +294,18 @@ const mechanics = [
       if (e.pointerId !== pointer) return;
       pointer = undefined;
       const r = socket.getBoundingClientRect();
-      if (Math.hypot(e.clientX-r.left-r.width/2, e.clientY-r.top-r.height/2) <= 37) award();
+      if (Math.hypot(e.clientX-r.left-r.width/2, e.clientY-r.top-r.height/2) <= 48) award();
       else reset();
     };
     plug.onpointercancel = () => { pointer = undefined; reset(); };
   },
-  (board, award, elapsed, variant) => {
+  (board, award, _elapsed, variant) => {
     board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit"></button>';
     const photo = variant.photo;
-    const width = photo ? 56 : randomBetween(14, 24);
+    const width = photo ? 56 : randomBetween(48, 56);
     const left = photo ? 22 : randomBetween(12, 88 - width);
-    const period = photo ? randomBetween(3.1, 3.6) : randomBetween(1.55, 2.75);
-    const offset = photo ? 0 : randomBetween(0, period);
+    const period = randomBetween(3.1, 3.6);
+    const offset = Math.random() < .5 ? 0 : period / 2;
     if (photo) board.classList.add('photo-board');
     const target = board.querySelector('.target');
     const marker = board.querySelector('.marker');
@@ -321,20 +323,20 @@ const mechanics = [
     const inTarget = x => x >= left && x <= left + width;
     const shoot = () => {
       if (!active) return;
-      if (inTarget(photo ? visibleX : position(elapsed()))) award();
+      if (inTarget(visibleX)) award();
       else finish(false);
     };
     button.onclick = event => {
-      // Photo taps fire on contact. Keyboard activation still uses click.
-      if (!photo || event.detail === 0) shoot();
+      // Touch fires on contact. Keyboard activation still uses click.
+      if (event.detail === 0) shoot();
     };
-    if (photo) button.onpointerdown = event => {
+    button.onpointerdown = event => {
       if (event.button === 0 && event.isPrimary) shoot();
     };
     const move = t => {
       visibleX = position(t);
       marker.style.left = visibleX + '%';
-      if (photo) board.classList.toggle('in-focus', inTarget(visibleX));
+      board.classList.toggle('in-focus', inTarget(visibleX));
     };
     move(0);
     return move;
@@ -380,7 +382,7 @@ const mechanics = [
       for (const [end,color] of [[40,'#3c4649'],[index,'#53d9ee']]) {
         ctx.beginPath();
         points.slice(0,end+1).forEach(([x,y],i)=>i ? ctx.lineTo(x*w,y*h) : ctx.moveTo(x*w,y*h));
-        ctx.lineWidth=24;
+        ctx.lineWidth=32;
         ctx.lineCap='round';
         ctx.lineJoin='round';
         ctx.strokeStyle=color;
@@ -398,7 +400,7 @@ const mechanics = [
       return [e.clientX-r.left,e.clientY-r.top];
     };
     function near([x,y], i) {
-      return Math.hypot(x-points[i][0]*canvas.clientWidth,y-points[i][1]*canvas.clientHeight) <= 22;
+      return Math.hypot(x-points[i][0]*canvas.clientWidth,y-points[i][1]*canvas.clientHeight) <= 28;
     }
     canvas.onpointerdown = e => {
       if (pointer !== undefined || !near(local(e),0)) return;
@@ -431,7 +433,7 @@ const mechanics = [
     signal.textContent = variant.ready;
     button.textContent = variant.action;
     const delay = randomBetween(.8, 3.3);
-    const releaseWindow = randomBetween(.95, 1.35);
+    const releaseWindow = randomBetween(1.45, 1.75);
     let pressed;
     let pointer;
     function release() {
@@ -484,6 +486,7 @@ const mechanics = [
     const button = board.querySelector('button');
     button.textContent = variant.action;
     const start = randomBetween(1.7, 3.6);
+    const windowEnd = start + 1.65;
     let ready = false;
     button.onclick = () => {
       if (!active) return;
@@ -491,10 +494,10 @@ const mechanics = [
       else finish(false);
     };
     const update = time => {
-      ready = time >= start && time < start + 1.15;
+      ready = time >= start && time < windowEnd;
       sign.classList.toggle('ready', ready);
       sign.textContent = ready ? variant.go : time >= .65 && time < 1.15 ? variant.decoy : variant.wait;
-      if (time >= start + 1.15) finish(false);
+      if (time >= windowEnd) finish(false);
     };
     update(0);
     return update;
@@ -508,6 +511,9 @@ const mechanics = [
     dial.querySelector('.dial-icon').textContent = variant.icon;
     board.querySelector('strong').textContent = variant.label;
     const targetAngle = randomBetween(60, 300);
+    const tolerance = 34;
+    dial.style.setProperty('--target-start', (targetAngle - tolerance) + 'deg');
+    dial.style.setProperty('--target-span', 2 * tolerance + 'deg');
     target.style.setProperty('--angle', targetAngle + 'deg');
     let angle = 0;
     let previous;
@@ -515,7 +521,7 @@ const mechanics = [
     const distance = () => Math.abs(((angle - targetAngle + 540) % 360) - 180);
     const render = () => {
       pointer.style.setProperty('--angle', angle + 'deg');
-      dial.classList.toggle('aligned', distance() <= 22);
+      dial.classList.toggle('aligned', distance() <= tolerance);
     };
     const touchAngle = event => {
       const rect = dial.getBoundingClientRect();
@@ -543,7 +549,7 @@ const mechanics = [
       if (event.pointerId !== finger) return;
       dial.onpointermove(event);
       finger = undefined;
-      if (distance() <= 22) award();
+      if (distance() <= tolerance) award();
     };
     dial.onpointercancel = () => { finger = undefined; };
     render();
