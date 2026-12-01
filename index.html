@@ -46,6 +46,8 @@ button:active{box-shadow:0 2px #287e89}
 .dial-pointer::before{background:var(--paper);top:24%;height:20%}
 .dial.aligned{border-color:#ff9fca;box-shadow:0 0 14px #ff9fca66}
 .dial-icon{pointer-events:none;font-size:1.45rem}
+/* Keep the iOS text loupe out of long-press gameplay, including screen transitions. */
+#stage,#stage *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 pts</span></header>
@@ -54,6 +56,7 @@ button:active{box-shadow:0 2px #287e89}
 <script src="result-service.js"></script>
 <script>
 const stage = document.querySelector('#stage');
+stage.addEventListener('contextmenu', event => event.preventDefault());
 const steps = document.querySelector('#steps');
 const points = document.querySelector('#points');
 const games = [
