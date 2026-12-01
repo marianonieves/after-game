@@ -33,6 +33,19 @@ button:active{box-shadow:0 2px #287e89}
 .photo-board .marker{width:2rem;color:#fff2a9;font-size:1.8rem;pointer-events:none}
 .photo-board .hit{bottom:7%;min-width:150px;min-height:56px}
 .photo-board.in-focus .target{background:#ff9fca55;box-shadow:0 0 12px #ff9fca80}
+.sorting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:335px;margin:auto;padding:4px}
+.sorting-grid button{min-height:52px;padding:8px;background:#233748;color:var(--paper);box-shadow:0 3px #10202c;font-size:1.5rem}
+.sorting-grid button.collected{visibility:hidden}
+.wait-board{display:grid;justify-items:center;align-content:center;gap:20px;text-align:center}
+.wait-sign{min-width:9ch;color:#ffc65d;font-size:clamp(1.4rem,6vw,2rem);font-weight:900}
+.wait-sign.ready{color:#cbef77}
+.dial-board{display:grid;justify-items:center;align-content:center;gap:8px}
+.dial{position:relative;width:min(36vw,128px,25vh);aspect-ratio:1;border-radius:50%;border:3px solid #567385;background:#1b2c41;display:grid;place-items:center;touch-action:none;user-select:none}
+.dial-arm{position:absolute;inset:0;pointer-events:none;transform:rotate(var(--angle))}
+.dial-arm::before{content:'';position:absolute;top:6%;left:50%;translate:-50% 0;width:9px;height:22%;border-radius:8px;background:#ff9fca}
+.dial-pointer::before{background:var(--paper);top:24%;height:20%}
+.dial.aligned{border-color:#ff9fca;box-shadow:0 0 14px #ff9fca66}
+.dial-icon{pointer-events:none;font-size:1.45rem}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 pts</span></header>
@@ -69,9 +82,20 @@ const games = [
     ['¡Prepará el café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
     ['¡Despegá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'🚀 Cohete listo', action:'Cargar motores', waiting:'Cargando motores…'}],
   ],
+  [
+    ['¡Solo las tuyas!', 'Tocá las fichas doradas. Evitá las plateadas.', 6, {good:'🟡', bad:'⚪', goodLabel:'Ficha dorada', badLabel:'Ficha plateada'}],
+    ['¡Reciclá!', 'Tocá las botellas. Evitá los vasos.', 6, {good:'🍾', bad:'🥛', goodLabel:'Botella', badLabel:'Vaso'}],
+  ],
+  [
+    ['¡No toques!', 'Tocá el botón solo cuando el cartel diga AHORA.', 6, {wait:'ESPERÁ', decoy:'CASI…', go:'AHORA', action:'Tocar'}],
+    ['¡Abrí la puerta!', 'Tocá ABRIR solo cuando el semáforo diga VERDE.', 6, {wait:'🔴 ROJO', decoy:'🟡 AMARILLO', go:'🟢 VERDE', action:'Abrir'}],
+  ],
+  [
+    ['¡Sintonizá!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'📻 Radio', icon:'♪'}],
+    ['¡Abrí la caja fuerte!', 'Girá el dial y soltá en la marca rosa.', 7, {label:'🔒 Caja fuerte', icon:'✦'}],
+  ],
 ];
-const variantsPerType = 2;
-const roundLength = games.length * variantsPerType;
+const roundLength = 10;
 let score = 0;
 let completed = 0;
 let frame;
@@ -88,9 +112,14 @@ function shuffled(items) {
 }
 
 function startRound() {
-  const order = shuffled(games.flatMap((variants, type) =>
-    shuffled(variants).slice(0, variantsPerType).map(game => ({type, game}))
-  ));
+  const picks = games.map((variants, type) =>
+    shuffled(variants).slice(0, 2).map(game => ({type, game}))
+  );
+  const extras = shuffled(picks).slice(0, roundLength - picks.length);
+  const order = shuffled([
+    ...picks.map(([first]) => first),
+    ...extras.map(([, second]) => second),
+  ]);
   if (order.every((entry, index) => entry.type === roundOrder[index]?.type)) {
     order.push(order.shift());
   }
@@ -414,6 +443,96 @@ const mechanics = [
       signal.textContent = held >= delay ? '¡YA! Soltá' : variant.waiting;
       if (held >= delay + releaseWindow) finish(false);
     };
+  },
+  (board, award, _elapsed, variant) => {
+    const grid = document.createElement('div');
+    grid.className = 'sorting-grid';
+    board.append(grid);
+    let remaining = 4;
+    shuffled([true, true, true, true, false, false, false, false, false]).forEach(correct => {
+      const button = document.createElement('button');
+      button.textContent = correct ? variant.good : variant.bad;
+      button.setAttribute('aria-label', correct ? variant.goodLabel : variant.badLabel);
+      button.onclick = () => {
+        if (!active || button.disabled) return;
+        if (!correct) { finish(false); return; }
+        button.disabled = true;
+        button.classList.add('collected');
+        if (--remaining === 0) award();
+      };
+      grid.append(button);
+    });
+  },
+  (board, award, _elapsed, variant) => {
+    board.classList.add('wait-board');
+    board.innerHTML = '<div class="wait-sign"></div><button type="button"></button>';
+    const sign = board.querySelector('.wait-sign');
+    const button = board.querySelector('button');
+    button.textContent = variant.action;
+    const start = randomBetween(1.7, 3.6);
+    let ready = false;
+    button.onclick = () => {
+      if (!active) return;
+      if (ready) award();
+      else finish(false);
+    };
+    const update = time => {
+      ready = time >= start && time < start + 1.15;
+      sign.classList.toggle('ready', ready);
+      sign.textContent = ready ? variant.go : time >= .65 && time < 1.15 ? variant.decoy : variant.wait;
+      if (time >= start + 1.15) finish(false);
+    };
+    update(0);
+    return update;
+  },
+  (board, award, _elapsed, variant) => {
+    board.classList.add('dial-board');
+    board.innerHTML = '<div class="dial"><div class="dial-arm dial-target"></div><div class="dial-arm dial-pointer"></div><div class="dial-icon"></div></div><strong></strong>';
+    const dial = board.querySelector('.dial');
+    const target = dial.querySelector('.dial-target');
+    const pointer = dial.querySelector('.dial-pointer');
+    dial.querySelector('.dial-icon').textContent = variant.icon;
+    board.querySelector('strong').textContent = variant.label;
+    const targetAngle = randomBetween(60, 300);
+    target.style.setProperty('--angle', targetAngle + 'deg');
+    let angle = 0;
+    let previous;
+    let finger;
+    const distance = () => Math.abs(((angle - targetAngle + 540) % 360) - 180);
+    const render = () => {
+      pointer.style.setProperty('--angle', angle + 'deg');
+      dial.classList.toggle('aligned', distance() <= 22);
+    };
+    const touchAngle = event => {
+      const rect = dial.getBoundingClientRect();
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+      if (Math.hypot(x, y) < rect.width * .12) return undefined;
+      return Math.atan2(y, x) * 180 / Math.PI;
+    };
+    dial.onpointerdown = event => {
+      if (!active || finger !== undefined || event.button !== 0) return;
+      finger = event.pointerId;
+      previous = touchAngle(event);
+      dial.setPointerCapture(finger);
+    };
+    dial.onpointermove = event => {
+      if (event.pointerId !== finger) return;
+      const current = touchAngle(event);
+      if (current !== undefined && previous !== undefined) {
+        angle = (angle + current - previous + 720) % 360;
+        render();
+      }
+      previous = current;
+    };
+    dial.onpointerup = event => {
+      if (event.pointerId !== finger) return;
+      dial.onpointermove(event);
+      finger = undefined;
+      if (distance() <= 22) award();
+    };
+    dial.onpointercancel = () => { finger = undefined; };
+    render();
   },
 ];
 progress();
