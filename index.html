@@ -2,7 +2,7 @@
 <html lang="es-AR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>After-game</title>
+<title>Premios After</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111020;color:#f9f0dd;font:17px system-ui;min-height:100svh;display:grid;place-items:center;padding:16px;background-image:radial-gradient(ellipse at top,#302449,transparent 68%)}main{width:min(100%,720px)}header{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;font-weight:800}#steps{display:flex;gap:5px}#steps i{width:18px;height:8px;background:#50435f;border-radius:5px}#steps .done{background:#aef584}#stage{height:clamp(395px,68svh,560px);position:relative;overflow:hidden;border:2px solid #655278;border-radius:24px;background:#201830;box-shadow:0 10px 0 #0a0810}#stage:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,#0002 5px 6px);pointer-events:none}.center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;justify-items:center}h1,h2,p{margin:0}h1{font-size:clamp(3rem,11vw,6rem);font-weight:1000;letter-spacing:-.085em;color:#ffce69;text-shadow:4px 5px #853b68;line-height:1}h2{font-size:clamp(2rem,7vw,3.5rem);line-height:1}p{margin:12px 0 20px}.instruction{position:absolute;top:34px;left:12px;right:12px;text-align:center;pointer-events:none}.instruction p{margin:7px 0}button{font:inherit;font-weight:850;color:#20152c;background:#ffce69;border:0;border-radius:10px;padding:12px 22px;cursor:pointer;box-shadow:0 4px #9e6339;touch-action:none}button:focus-visible{outline:3px solid white;outline-offset:4px}button:active{transform:translateY(2px);box-shadow:0 2px #9e6339}.timer{position:absolute;inset:0 0 auto;height:8px;background:#493954}.timer span{display:block;height:100%;background:#ff75b5}.board{position:absolute;left:6%;top:37%;width:88%;height:54%;touch-action:none;user-select:none}.token,.plug,.socket{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center}.token:active,.plug:active{transform:translate(-50%,-50%)}.token{border-radius:50%;width:49px;height:49px;padding:0;border:4px double #905021}.plug,.socket{width:66px;height:66px;border-radius:16px;font-size:32px;padding:0}.socket{background:#433659;border:2px dashed #aef584}.track{position:absolute;left:6%;right:6%;top:26%;height:38px;background:#493954;border-radius:8px}.target,.marker{position:absolute;height:100%;border-radius:5px}.target{background:#aef584}.marker{width:6px;background:white;transform:translateX(-50%)}.hit,.hold{position:absolute;bottom:9%;left:50%;translate:-50% 0;white-space:nowrap}.signal{position:absolute;inset:6% 0 auto;text-align:center;font-size:1.5rem;font-weight:900;color:#ffce69}canvas{width:100%;height:100%;display:block}
 
@@ -112,8 +112,8 @@ button:active{box-shadow:0 2px #287e89}
 .cocktail-action{min-height:46px}
 </style>
 <main>
-<header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
-<section id="stage" aria-label="After-game"></section>
+<header><span>PREMIOS AFTER</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
+<section id="stage" aria-label="Premios After"></section>
 </main>
 <script src="result-service.js"></script>
 <script src="analytics/metrics.js"></script>
@@ -1053,8 +1053,8 @@ if (deviceSignal && wallet.coins >= redeemCost) {
 } else if (deviceSignal && wallet.receipt) {
   showReceipt(wallet.receipt);
 } else if (deviceSignal) {
-  panel('After-game', 'Ganá 1 moneda por cada ronda que completes. Canjeá 5 monedas por 1 código para participar del sorteo de premios.', 'Jugar', true);
+  panel('Premios After', 'Ganá 1 moneda por cada ronda que completes. Canjeá 5 monedas por 1 código para participar del sorteo de premios.', 'Jugar', true);
 } else {
-  stage.innerHTML = '<div class="center intro"><h1>After-game</h1><p>Ganá 1 moneda por cada ronda que completes. Canjeá 5 monedas por 1 código para participar del sorteo de premios.<br><br>Abrí este link en tu celular o tablet para jugar.</p></div>';
+  stage.innerHTML = '<div class="center intro"><h1>Premios After</h1><p>Ganá 1 moneda por cada ronda que completes. Canjeá 5 monedas por 1 código para participar del sorteo de premios.<br><br>Abrí este link en tu celular o tablet para jugar.</p></div>';
 }
 </script>

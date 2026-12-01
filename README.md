@@ -1,4 +1,4 @@
-# after-game
+# Premios After
 a multiple game for party games 
 
 ## Métricas
