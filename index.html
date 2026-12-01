@@ -116,56 +116,59 @@ button:active{box-shadow:0 2px #287e89}
 <section id="stage" aria-label="After-game"></section>
 </main>
 <script src="result-service.js"></script>
+<script src="analytics/metrics.js"></script>
+<script src="analytics/gameanalytics-adapter.js"></script>
 <script>
+const metrics = window.AfterGameMetrics;
 const stage = document.querySelector('#stage');
 stage.addEventListener('contextmenu', event => event.preventDefault());
 const steps = document.querySelector('#steps');
 const points = document.querySelector('#points');
 const games = [
   [
-    ['¡Juntá las fichas!', 'Tocá todas las fichas de la barra.', 6, {icon:'★', label:'Ficha', count:[3, 5]}],
-    ['¡Reventá las burbujas!', 'Tocá todas las burbujas de la birra.', 6, {label:'Burbuja', bubbles:true}],
-    ['¡Prendé la pista!', 'Tocá todos los destellos.', 6, {icon:'✦', label:'Destello', color:'#cbef77', count:[2, 5]}],
+    ['¡Juntá las fichas!', 'Tocá todas las fichas de la barra.', 6, {icon:'★', label:'Ficha', count:[3, 5]}, 'bar_tokens'],
+    ['¡Reventá las burbujas!', 'Tocá todas las burbujas de la birra.', 6, {label:'Burbuja', bubbles:true}, 'beer_bubbles'],
+    ['¡Prendé la pista!', 'Tocá todos los destellos.', 6, {icon:'✦', label:'Destello', color:'#cbef77', count:[2, 5]}, 'dance_lights'],
   ],
   [
-    ['¡Conectá el freezer!', 'Necesitamos más hielo. Arrastrá el enchufe hasta la toma.', 6, {freezer:true, item:'🔌', target:'••', itemLabel:'Enchufe del freezer', targetLabel:'Tomacorriente'}],
-    ['¡Estacioná!', 'Arrastrá el auto hasta el estacionamiento.', 6, {item:'🚗', target:'🅿️', itemLabel:'Auto', targetLabel:'Estacionamiento'}],
-    ['¡A la mesa!', 'Arrastrá el vaso hasta el posavasos.', 6, {item:'🍺', target:'◉', itemLabel:'Vaso', targetLabel:'Posavasos'}],
+    ['¡Conectá el freezer!', 'Necesitamos más hielo. Arrastrá el enchufe hasta la toma.', 6, {freezer:true, item:'🔌', target:'••', itemLabel:'Enchufe del freezer', targetLabel:'Tomacorriente'}, 'freezer'],
+    ['¡Estacioná!', 'Arrastrá el auto hasta el estacionamiento.', 6, {item:'🚗', target:'🅿️', itemLabel:'Auto', targetLabel:'Estacionamiento'}, 'parking'],
+    ['¡A la mesa!', 'Arrastrá el vaso hasta el posavasos.', 6, {item:'🍺', target:'◉', itemLabel:'Vaso', targetLabel:'Posavasos'}, 'coaster'],
   ],
   [
-    ['¡Largá el tema!', 'Tocá PLAY cuando la aguja entre en la zona celeste.', 6, {dj:true, button:'▶ Play', color:'#53d9ee'}],
-    ['¡Sacá la foto!', 'Tocá FOTO cuando las dos personas brindando entren en el visor.', 6, {button:'📷 Foto', marker:'🧑🥂🧑', photo:true}],
-    ['¡Brindá!', 'Tocá BRINDAR cuando la copa esté en la zona verde.', 6, {button:'Brindar', marker:'🥂', color:'#cbef77'}],
+    ['¡Largá el tema!', 'Tocá PLAY cuando la aguja entre en la zona celeste.', 6, {dj:true, button:'▶ Play', color:'#53d9ee'}, 'dj_start'],
+    ['¡Sacá la foto!', 'Tocá FOTO cuando las dos personas brindando entren en el visor.', 6, {button:'📷 Foto', marker:'🧑🥂🧑', photo:true}, 'photo'],
+    ['¡Brindá!', 'Tocá BRINDAR cuando la copa esté en la zona verde.', 6, {button:'Brindar', marker:'🥂', color:'#cbef77'}, 'toast'],
   ],
   [
-    ['¡Dibujá en la espuma!', 'Trazá la sonrisa desde el punto amarillo.', 7, {shape:'smile'}],
-    ['¡Dibujá en la espuma!', 'Trazá el corazón desde el punto amarillo.', 7, {shape:'heart'}],
-    ['¡Dibujá en la espuma!', 'Trazá el rayo desde el punto amarillo.', 7, {shape:'bolt'}],
+    ['¡Dibujá en la espuma!', 'Trazá la sonrisa desde el punto amarillo.', 7, {shape:'smile'}, 'foam_smile'],
+    ['¡Dibujá en la espuma!', 'Trazá el corazón desde el punto amarillo.', 7, {shape:'heart'}, 'foam_heart'],
+    ['¡Dibujá en la espuma!', 'Trazá el rayo desde el punto amarillo.', 7, {shape:'bolt'}, 'foam_bolt'],
   ],
   [
-    ['¡Bajá la persiana!', 'Mantené apretado para abrir. Soltá cuando salga la última persona.', 7, {shutter:true, ready:'Esperando para salir', action:'Mantené para abrir', waiting:'Todavía está saliendo gente…'}],
-    ['¡El último café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
-    ['¡Tirá dos birras!', 'Mantené apretado para servir. Soltá en la franja verde de cada vaso.', 8, {pour:true}],
+    ['¡Bajá la persiana!', 'Mantené apretado para abrir. Soltá cuando salga la última persona.', 7, {shutter:true, ready:'Esperando para salir', action:'Mantené para abrir', waiting:'Todavía está saliendo gente…'}, 'shutter'],
+    ['¡El último café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}, 'last_coffee'],
+    ['¡Tirá dos birras!', 'Mantené apretado para servir. Soltá en la franja verde de cada vaso.', 8, {pour:true}, 'pour_beers'],
   ],
   [
-    ['¡Solo las tuyas!', 'Tocá las fichas doradas. Evitá las plateadas.', 6, {good:'🟡', bad:'⚪', goodLabel:'Ficha dorada', badLabel:'Ficha plateada'}],
-    ['¡Levantá la barra!', 'Retirá las botellas vacías. Dejá los vasos llenos.', 6, {good:'🍾', bad:'🍺', goodLabel:'Botella vacía', badLabel:'Vaso lleno'}],
+    ['¡Solo las tuyas!', 'Tocá las fichas doradas. Evitá las plateadas.', 6, {good:'🟡', bad:'⚪', goodLabel:'Ficha dorada', badLabel:'Ficha plateada'}, 'gold_tokens'],
+    ['¡Levantá la barra!', 'Retirá las botellas vacías. Dejá los vasos llenos.', 6, {good:'🍾', bad:'🍺', goodLabel:'Botella vacía', badLabel:'Vaso lleno'}, 'clear_bar'],
   ],
   [
-    ['¡Tocá la campana!', 'Tocala solo cuando el cartel diga HAPPY HOUR.', 6, {wait:'BAR ABIERTO', decoy:'YA CASI…', go:'HAPPY HOUR', action:'Tocar campana'}],
-    ['¡Abrí la puerta!', 'Tocá ABRIR cuando el portero te dé luz verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
+    ['¡Tocá la campana!', 'Tocala solo cuando el cartel diga HAPPY HOUR.', 6, {wait:'BAR ABIERTO', decoy:'YA CASI…', go:'HAPPY HOUR', action:'Tocar campana'}, 'happy_hour'],
+    ['¡Abrí la puerta!', 'Tocá ABRIR cuando el portero te dé luz verde.', 6, {door:true, button:'Abrir', color:'#81df55'}, 'bar_door'],
   ],
   [
-    ['¡Subí el volumen!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'🎚️ Volumen', icon:'♪'}],
-    ['¡Destapá la botella!', 'Girá la tapa y soltá en la marca rosa.', 7, {label:'Tapa de la botella', icon:'🍾', cap:true}],
+    ['¡Subí el volumen!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'🎚️ Volumen', icon:'♪'}, 'volume'],
+    ['¡Destapá la botella!', 'Girá la tapa y soltá en la marca rosa.', 7, {label:'Tapa de la botella', icon:'🍾', cap:true}, 'bottle_cap'],
   ],
   [
-    ['¡Serví el pedido!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:3}],
-    ['¡Barra llena!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:4}],
+    ['¡Serví el pedido!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:3}, 'order_three'],
+    ['¡Barra llena!', 'Tocá las bebidas en el orden del pedido.', 8, {drinks:4}, 'order_four'],
   ],
   [
-    ['¡Prepará un fernet!', 'Mantené y soltá en verde: 30% fernet, 70% Coca.', 10, {spirit:'Fernet', mixer:'Coca', color:'#543017'}],
-    ['¡Prepará un gin tonic!', 'Mantené y soltá en verde: 30% gin, 70% tónica. Agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}],
+    ['¡Prepará un fernet!', 'Mantené y soltá en verde: 30% fernet, 70% Coca.', 10, {spirit:'Fernet', mixer:'Coca', color:'#543017'}, 'fernet'],
+    ['¡Prepará un gin tonic!', 'Mantené y soltá en verde: 30% gin, 70% tónica. Agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}, 'gin_tonic'],
   ],
 ];
 const roundLength = 10;
@@ -217,7 +220,7 @@ function shuffled(items) {
   return result;
 }
 
-function startRound() {
+function startRound(retry = false) {
   readWallet();
   if (wallet.coins >= redeemCost) { showWallet(); return; }
   const picks = games.map((variants, type) =>
@@ -232,6 +235,7 @@ function startRound() {
     order.push(order.shift());
   }
   roundOrder = order;
+  metrics?.roundStarted(roundLength, retry === true);
   completed = 0;
   progress();
   void countdown();
@@ -277,6 +281,7 @@ async function redeem(requestedAt) {
     return;
   }
 
+  metrics?.redemptionStarted(redeemCost);
   const button = panel('Canje', 'Generando código…', 'Canjear monedas');
   button.disabled = true;
   try {
@@ -286,20 +291,24 @@ async function redeem(requestedAt) {
     const suffix = new DataView(digest).getUint32(0).toString(16).padStart(8, '0').toUpperCase();
     readWallet();
     if (wallet.coins < redeemCost) {
+      metrics?.redemptionEnded('superseded');
       if (wallet.receipt) showReceipt(wallet.receipt);
       else showWallet();
       return;
     }
     const receipt = {code, issuedAt, verification:deviceSignal + '-' + suffix};
     saveWallet({coins:0, receipt});
+    metrics?.redemptionEnded('completed');
     showReceipt(receipt);
   } catch {
+    metrics?.redemptionEnded('failed');
     panel('Canje', 'No se pudo generar el código.', 'Reintentar canje', false,
       () => void redeem(requestedAt));
   }
 }
 
 function showReceipt(receipt) {
+  metrics?.receiptShown();
   const button = panel('Canje confirmado',
     'Debes sacar captura de esta pantalla para participar del sorteo y reclamar tu premio si ganas.',
     'Seguí jugando', false, () => {
@@ -324,20 +333,26 @@ function showReceipt(receipt) {
   button.parentElement.querySelector('p').before(details);
 }
 
-function finish(success, failureMessage) {
+function finish(success, failureMessage, outcome = success ? 'completed' : 'failed') {
   if (!active) return;
   active = false;
   cancelAnimationFrame(frame);
+  metrics?.minigameEnded(outcome);
   if (!success) {
-    panel('Fin de ronda', (failureMessage ? failureMessage + ' ' : '') + completed + '/' + roundLength + ' pruebas superadas · +0 monedas', 'Reintentar');
+    metrics?.roundEnded('failed', completed);
+    panel('Fin de ronda', (failureMessage ? failureMessage + ' ' : '') + completed + '/' + roundLength + ' pruebas superadas · +0 monedas', 'Reintentar', false, () => startRound(true));
     return;
   }
   completed++;
   if (completed === roundLength) {
     readWallet();
     const earned = wallet.coins < redeemCost;
-    if (earned) saveWallet({...wallet, coins:wallet.coins + 1});
+    if (earned) {
+      saveWallet({...wallet, coins:wallet.coins + 1});
+      metrics?.coinEarned(wallet.coins);
+    }
     else progress();
+    metrics?.roundEnded('completed', completed);
     showWallet(earned);
     return;
   }
@@ -345,19 +360,21 @@ function finish(success, failureMessage) {
   void countdown();
 }
 function play(type, game) {
-  const [title, tip, seconds, variant] = game;
+  const [title, tip, seconds, variant, id] = game;
   stage.innerHTML = '<div class="timer"><span></span></div><div class="instruction"><h2>' + title + '</h2><p>' + tip + '</p></div><div class="board"></div>';
   const board = stage.querySelector('.board');
   const bar = stage.querySelector('.timer span');
   const start = performance.now();
   active = true;
   const elapsed = () => (performance.now() - start) / 1000;
-  const award = () => finish(elapsed() < seconds);
+  const timeout = () => finish(false, undefined, 'timeout');
+  const award = () => elapsed() < seconds ? finish(true) : timeout();
+  metrics?.minigameStarted(id, completed + 1, seconds);
   const update = mechanics[type](board, award, elapsed, variant);
   function tick(now) {
     if (!active) return;
     const time = (now - start) / 1000;
-    if (time >= seconds) { finish(false); return; }
+    if (time >= seconds) { timeout(); return; }
     bar.style.width = 100 * (1 - time / seconds) + '%';
     update?.(time);
     if (active) frame = requestAnimationFrame(tick);
@@ -1023,6 +1040,10 @@ function mobileSignal(device) {
 }
 
 const deviceSignal = mobileSignal(navigator);
+metrics?.opened(Boolean(deviceSignal));
+window.addEventListener('pagehide', event => {
+  if (!event.persisted) metrics?.roundEnded('abandoned', completed);
+});
 if (deviceSignal) {
   readWallet();
   progress();
