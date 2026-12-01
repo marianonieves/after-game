@@ -59,11 +59,10 @@ button:active{box-shadow:0 2px #287e89}
 .dial{background:conic-gradient(from var(--target-start),#ff9fca66 0deg var(--target-span),transparent var(--target-span)),#1b2c41}
 #points{white-space:nowrap;letter-spacing:0}
 .redeemed-details{margin-bottom:0}
-.door-light{width:48px;height:48px;border-radius:50%;border:3px solid #ff9a9a;background:#db3e52}
-.door-light.ready{border-color:#d9ffab;background:#77d943;box-shadow:0 0 22px #77d94388}
-.door-board button{min-width:165px;min-height:52px}
-.door-board button:disabled{background:#34454a;color:var(--paper);box-shadow:none;cursor:default}
-.door-board button:not(:disabled){background:#baf87c;color:#102306}
+.door-board .track{height:46px;background:repeating-linear-gradient(90deg,#572737 0 10px,#321c28 10px 12px);border:1px solid #875768}
+.door-board .target{border-inline:2px solid #d8ffb8}
+.door-board .marker{width:4px;box-shadow:0 0 6px #111;z-index:1}
+.door-board .hit{min-width:150px;min-height:52px}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -107,7 +106,7 @@ const games = [
   ],
   [
     ['¡No toques!', 'Tocá el botón solo cuando el cartel diga AHORA.', 6, {wait:'ESPERÁ', decoy:'CASI…', go:'AHORA', action:'Tocar'}],
-    ['¡Abrí la puerta!', 'Esperá la luz verde y tocá ABRIR.', 6, {door:true}],
+    ['¡Abrí la puerta!', 'Tocá ABRIR cuando la aguja esté en el centro verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
   ],
   [
     ['¡Sintonizá!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'📻 Radio', icon:'♪'}],
@@ -375,11 +374,12 @@ const mechanics = [
   },
   (board, award, _elapsed, variant) => {
     board.innerHTML = '<div class="track"><div class="target"></div><div class="marker"></div></div><button class="hit"></button>';
-    const photo = variant.photo;
-    const width = photo ? 56 : randomBetween(48, 56);
-    const left = photo ? 22 : randomBetween(12, 88 - width);
-    const period = randomBetween(3.1, 3.6);
+    const {photo, door} = variant;
+    const width = door ? 24 : photo ? 40 : randomBetween(48, 56);
+    const left = door || photo ? (100 - width) / 2 : randomBetween(12, 88 - width);
+    const period = door ? randomBetween(2.2, 2.6) : randomBetween(3.1, 3.6);
     const offset = Math.random() < .5 ? 0 : period / 2;
+    if (door) board.classList.add('door-board');
     if (photo) board.classList.add('photo-board');
     const target = board.querySelector('.target');
     const marker = board.querySelector('.marker');
@@ -390,7 +390,9 @@ const mechanics = [
       marker.classList.add('marker-icon');
       marker.textContent = variant.marker;
     }
-    const position = t => 100 * (1 - Math.abs(((t + offset) % period) / (period / 2) - 1));
+    const position = t => door
+      ? 100 * ((t % period) / period)
+      : 100 * (1 - Math.abs(((t + offset) % period) / (period / 2) - 1));
     target.style.left = left + '%';
     target.style.width = width + '%';
     let visibleX = 0;
@@ -554,35 +556,8 @@ const mechanics = [
     });
   },
   (board, award, _elapsed, variant) => {
+    if (variant.door) return mechanics[2](board, award, _elapsed, variant);
     board.classList.add('wait-board');
-    if (variant.door) {
-      board.classList.add('door-board');
-      board.innerHTML = '<div class="door-light" aria-hidden="true"></div><div class="wait-sign" role="status">ROJO · ESPERÁ</div><button type="button" disabled>Abrir</button>';
-      const light = board.querySelector('.door-light');
-      const sign = board.querySelector('.wait-sign');
-      const button = board.querySelector('button');
-      const greenAt = randomBetween(1.25, 2.4);
-      const open = () => {
-        if (button.disabled || !active) return;
-        button.disabled = true;
-        award();
-      };
-      button.onpointerdown = event => {
-        if (event.button === 0 && event.isPrimary) open();
-      };
-      button.onclick = event => {
-        if (event.detail === 0) open();
-      };
-      let green = false;
-      return time => {
-        if (green || time < greenAt) return;
-        green = true;
-        light.classList.add('ready');
-        sign.classList.add('ready');
-        sign.textContent = 'VERDE · ¡ABRÍ!';
-        button.disabled = false;
-      };
-    }
     board.innerHTML = '<div class="wait-sign"></div><button type="button"></button>';
     const sign = board.querySelector('.wait-sign');
     const button = board.querySelector('button');
