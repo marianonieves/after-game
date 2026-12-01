@@ -63,6 +63,16 @@ button:active{box-shadow:0 2px #287e89}
 .door-board .target{border-inline:2px solid #d8ffb8}
 .door-board .marker{width:4px;box-shadow:0 0 6px #111;z-index:1}
 .door-board .hit{min-width:150px;min-height:52px}
+.token.balloon,.token.balloon:active{width:64px;height:64px;background:transparent;border:0;box-shadow:none;font-size:3rem;line-height:1}
+.pour-board{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding-bottom:6px}
+.bar-counter{display:flex;align-items:flex-end;justify-content:center;gap:24px;width:100%;padding:0 12px 8px;border-bottom:8px solid #98623f;border-radius:4px;background:linear-gradient(0deg,#5f362254,transparent)}
+.beer-glass{position:relative;overflow:hidden;width:clamp(58px,19vw,85px);height:90%;max-height:130px;border:3px solid #819295;border-radius:5px 5px 15px 15px;background:#252f2e}
+.beer-glass.current{border-color:var(--cyan);box-shadow:0 0 12px #53d9ee55}
+.beer-glass.served{border-color:#aef584}
+.beer-glass.spilled{border-color:#ff6969}
+.beer-level{position:absolute;inset:auto 0 0;height:0;background:linear-gradient(#ffe6a3 0 7px,#ffbd54 7px,#b56818)}
+.beer-zone{position:absolute;inset:12% 0 70%;border-block:2px solid #aef584;background:#aef58433}
+.pour-board button{min-height:48px}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -76,19 +86,19 @@ const steps = document.querySelector('#steps');
 const points = document.querySelector('#points');
 const games = [
   [
-    ['¡Juntá!', 'Tocá todas las fichas.', 6, {icon:'★', label:'Ficha'}],
-    ['¡Reventá!', 'Tocá todos los globos.', 6, {icon:'🎈', label:'Globo', color:'#ff9fca'}],
-    ['¡Cazá luciérnagas!', 'Tocá todas las luciérnagas.', 6, {icon:'✦', label:'Luciérnaga', color:'#cbef77'}],
+    ['¡Juntá las fichas!', 'Tocá todas las fichas de la barra.', 6, {icon:'★', label:'Ficha', count:[3, 5]}],
+    ['¡Reventá!', 'Tocá todos los globos.', 6, {icon:'🎈', label:'Globo', balloon:true}],
+    ['¡Prendé la pista!', 'Tocá todos los destellos.', 6, {icon:'✦', label:'Destello', color:'#cbef77'}],
   ],
   [
     ['¡Encajá!', 'Arrastrá el enchufe hasta la toma.', 6, {item:'🔌', target:'◉', itemLabel:'Enchufe', targetLabel:'Tomacorriente'}],
     ['¡Estacioná!', 'Arrastrá el auto hasta el estacionamiento.', 6, {item:'🚗', target:'🅿️', itemLabel:'Auto', targetLabel:'Estacionamiento'}],
-    ['¡Al buzón!', 'Arrastrá la carta hasta el buzón.', 6, {item:'✉️', target:'📮', itemLabel:'Carta', targetLabel:'Buzón'}],
+    ['¡A la mesa!', 'Arrastrá el vaso hasta el posavasos.', 6, {item:'🍺', target:'◉', itemLabel:'Vaso', targetLabel:'Posavasos'}],
   ],
   [
     ['¡Frená!', 'Apretá FRENAR cuando la marca esté en la zona celeste.', 6, {button:'Frenar', marker:'', color:'#53d9ee'}],
     ['¡Sacá la foto!', 'Tocá FOTO cuando la estrella esté dentro del visor.', 6, {button:'📷 Foto', marker:'★', photo:true}],
-    ['¡Aterrizá!', 'Apretá ATERRIZAR cuando el cohete esté en la zona verde.', 6, {button:'Aterrizar', marker:'🚀', color:'#cbef77'}],
+    ['¡Brindá!', 'Tocá BRINDAR cuando la copa esté en la zona verde.', 6, {button:'Brindar', marker:'🥂', color:'#cbef77'}],
   ],
   [
     ['¡Dibujá!', 'Seguí el cable desde el punto amarillo.', 7, {shape:'cable'}],
@@ -98,7 +108,7 @@ const games = [
   [
     ['¡Aguantá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'Persiana lista', action:'Mantené apretado', waiting:'Está pasando el último visitante…'}],
     ['¡Prepará el café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
-    ['¡Despegá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'🚀 Cohete listo', action:'Cargar motores', waiting:'Cargando motores…'}],
+    ['¡Tirá dos birras!', 'Mantené apretado para servir. Soltá en la franja verde de cada vaso.', 8, {pour:true}],
   ],
   [
     ['¡Solo las tuyas!', 'Tocá las fichas doradas. Evitá las plateadas.', 6, {good:'🟡', bad:'⚪', goodLabel:'Ficha dorada', badLabel:'Ficha plateada'}],
@@ -109,7 +119,7 @@ const games = [
     ['¡Abrí la puerta!', 'Tocá ABRIR cuando la aguja esté en el centro verde.', 6, {door:true, button:'Abrir', color:'#81df55'}],
   ],
   [
-    ['¡Sintonizá!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'📻 Radio', icon:'♪'}],
+    ['¡Subí el volumen!', 'Girá la perilla y soltá en la marca rosa.', 7, {label:'🎚️ Volumen', icon:'♪'}],
     ['¡Abrí la caja fuerte!', 'Girá el dial y soltá en la marca rosa.', 7, {label:'🔒 Caja fuerte', icon:'✦'}],
   ],
   [
@@ -273,12 +283,12 @@ function showReceipt(receipt) {
   button.parentElement.querySelector('p').before(details);
 }
 
-function finish(success) {
+function finish(success, failureMessage) {
   if (!active) return;
   active = false;
   cancelAnimationFrame(frame);
   if (!success) {
-    panel('Fin de ronda', completed + '/' + roundLength + ' pruebas superadas · +0 monedas', 'Reintentar');
+    panel('Fin de ronda', (failureMessage ? failureMessage + ' ' : '') + completed + '/' + roundLength + ' pruebas superadas · +0 monedas', 'Reintentar');
     return;
   }
   completed++;
@@ -317,12 +327,92 @@ function place(el, x, y) {
   el.style.left = x + '%';
   el.style.top = y + '%';
 }
+function pourBeers(board, award, elapsed) {
+  board.classList.add('pour-board');
+  const glass = '<div class="beer-glass" role="img"><div class="beer-level"></div><div class="beer-zone"></div></div>';
+  board.innerHTML = '<div class="bar-counter">' + glass.repeat(2) + '</div><button type="button">Mantené para servir</button>';
+  const glasses = [...board.querySelectorAll('.beer-glass')];
+  const button = board.querySelector('button');
+  const fillRates = glasses.map(() => randomBetween(.42, .54));
+  const minFill = .70;
+  const maxFill = .88;
+  let served = 0;
+  let startedAt;
+  let input;
+
+  glasses.forEach((element, i) => element.setAttribute('aria-label', 'Vaso ' + (i + 1)));
+  glasses[0].classList.add('current');
+
+  function press(source) {
+    if (!active || startedAt !== undefined) return false;
+    startedAt = elapsed();
+    input = source;
+    return true;
+  }
+
+  function showFill(time) {
+    const fill = (time - startedAt) * fillRates[served];
+    const current = glasses[served];
+    current.firstElementChild.style.height = Math.min(100, fill * 100) + '%';
+    if (fill >= 1) {
+      current.classList.add('spilled');
+      finish(false, '¡Rebalsó el vaso!');
+    }
+    return fill;
+  }
+
+  function release(source) {
+    if (!active || startedAt === undefined || input !== source) return;
+    const fill = showFill(elapsed());
+    startedAt = undefined;
+    if (fill >= 1) return;
+    if (fill < minFill || fill > maxFill) {
+      finish(false, fill < minFill ? 'Al vaso le faltó birra.' : 'Te pasaste de la marca.');
+      return;
+    }
+    const current = glasses[served++];
+    current.classList.remove('current');
+    current.classList.add('served');
+    if (served === glasses.length) award();
+    else glasses[served].classList.add('current');
+  }
+
+  button.onpointerdown = event => {
+    if (event.button === 0 && press(event.pointerId)) button.setPointerCapture(event.pointerId);
+  };
+  button.onpointerup = event => release(event.pointerId);
+  function cancel(source) {
+    if (startedAt === undefined || input !== source) return;
+    startedAt = undefined;
+    glasses[served].firstElementChild.style.height = '0';
+  }
+
+  button.onlostpointercapture = button.onpointercancel = event => cancel(event.pointerId);
+  button.onkeydown = event => {
+    if (event.code !== 'Space' && event.code !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) press(event.code);
+  };
+  button.onkeyup = event => {
+    if (event.code !== 'Space' && event.code !== 'Enter') return;
+    event.preventDefault();
+    release(event.code);
+  };
+  button.onblur = () => {
+    if (typeof input === 'string') cancel(input);
+  };
+  return time => {
+    if (startedAt !== undefined) showFill(time);
+  };
+}
+
 const mechanics = [
   (board, award, _elapsed, variant) => {
-    let remaining = Math.floor(randomBetween(2, 5));
+    const [min, max] = variant.count ?? [2, 4];
+    let remaining = Math.floor(randomBetween(min, max + 1));
     const tokens = Array.from({length: remaining}, (_, i) => {
       const el = document.createElement('button');
-      el.className = 'token';
+      el.className = variant.balloon ? 'token balloon' : 'token';
       el.textContent = variant.icon;
       if (variant.color) el.style.backgroundColor = variant.color;
       el.setAttribute('aria-label', variant.label + ' ' + (i + 1));
@@ -503,6 +593,7 @@ const mechanics = [
     return draw;
   },
   (board, award, elapsed, variant) => {
+    if (variant.pour) return pourBeers(board, award, elapsed);
     board.innerHTML = '<div class="signal"></div><button class="hold"></button>';
     const button = board.querySelector('button');
     const signal = board.querySelector('.signal');
