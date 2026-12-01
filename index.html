@@ -73,6 +73,13 @@ button:active{box-shadow:0 2px #287e89}
 .beer-level{position:absolute;inset:auto 0 0;height:0;background:linear-gradient(#ffe6a3 0 7px,#ffbd54 7px,#b56818)}
 .beer-zone{position:absolute;inset:12% 0 70%;border-block:2px solid #aef584;background:#aef58433}
 .pour-board button{min-height:48px}
+.shutter-board .signal{inset:0 0 auto;font-size:clamp(1rem,4.6vw,1.35rem)}
+.shutter-board .signal.ready{color:#aef584}
+.shutter-board .hold{bottom:2%;min-height:48px}
+.shutter-scene{position:absolute;inset:20% 0 32%;overflow:hidden;border-bottom:5px solid #637275;border-radius:6px;background:linear-gradient(#161c20,#293437)}
+.shutter-portal{position:absolute;inset:4% 34% 0;border:4px solid #637275;border-bottom:0;border-radius:6px 6px 0 0;background:#222b2d;box-shadow:inset 0 12px 18px #000;z-index:1}
+.shutter-slat{position:absolute;inset:4% 34% 0;transform-origin:top;background:repeating-linear-gradient(#68787a 0 6px,#364447 6px 9px);border:3px solid #849598;border-radius:6px 6px 0 0;z-index:3}
+.shutter-guest{position:absolute;bottom:3px;transform:translateX(-50%);font-size:clamp(1.55rem,8vw,2.35rem);line-height:1.15;z-index:2}
 </style>
 <main>
 <header><span>BIZ OPS &amp; FRIENDS</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -106,7 +113,7 @@ const games = [
     ['¡Dibujá una boca triste!', 'Trazá la boca desde el punto amarillo.', 7, {shape:'frown'}],
   ],
   [
-    ['¡Aguantá!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'Persiana lista', action:'Mantené apretado', waiting:'Está pasando el último visitante…'}],
+    ['¡Bajá la persiana!', 'Mantené apretado para abrir. Soltá cuando salga la última persona.', 7, {shutter:true, ready:'Esperando para salir', action:'Mantené para abrir', waiting:'Todavía está saliendo gente…'}],
     ['¡Prepará el café!', 'Mantené apretado y soltá cuando diga ¡YA!', 7, {ready:'☕ Taza lista', action:'Servir café', waiting:'Se está llenando la taza…'}],
     ['¡Tirá dos birras!', 'Mantené apretado para servir. Soltá en la franja verde de cada vaso.', 8, {pour:true}],
   ],
@@ -599,7 +606,33 @@ const mechanics = [
     const signal = board.querySelector('.signal');
     signal.textContent = variant.ready;
     button.textContent = variant.action;
-    const delay = randomBetween(.8, 3.3);
+    const delay = variant.shutter ? randomBetween(2.2, 3.3) : randomBetween(.8, 3.3);
+    let animate;
+    if (variant.shutter) {
+      board.classList.add('shutter-board');
+      const scene = document.createElement('div');
+      scene.className = 'shutter-scene';
+      scene.setAttribute('aria-hidden', 'true');
+      scene.innerHTML = '<div class="shutter-portal"></div><div class="shutter-slat"></div>';
+      const shutter = scene.querySelector('.shutter-slat');
+      const guests = shuffled(['🚶‍♀️', '🚶', '🚶‍♂️', '🕺', '💃']).slice(0, 3).map(icon => {
+        const guest = document.createElement('span');
+        guest.className = 'shutter-guest';
+        guest.textContent = icon;
+        scene.append(guest);
+        return guest;
+      });
+      board.append(scene);
+      animate = held => {
+        const openingTime = .3;
+        const crossing = Math.min(1, Math.max(0, (held - openingTime) / (delay - openingTime)));
+        shutter.style.transform = 'scaleY(' + (1 - .84 * Math.min(1, held / openingTime)) + ')';
+        guests.forEach((guest, i) => {
+          guest.style.left = 28 - 13 * i + 75 * crossing + '%';
+        });
+      };
+      animate(0);
+    }
     const releaseWindow = randomBetween(1.45, 1.75);
     let pressed;
     let pointer;
@@ -607,7 +640,7 @@ const mechanics = [
       if (pressed === undefined || !active) return;
       const held = elapsed() - pressed;
       if (held >= delay && held < delay + releaseWindow) award();
-      else finish(false);
+      else finish(false, variant.shutter && held < delay ? 'Todavía quedaba gente por salir.' : undefined);
     }
     function press() { pressed ??= elapsed(); }
     button.onpointerdown = e => {
@@ -623,7 +656,10 @@ const mechanics = [
     return t => {
       if (pressed === undefined) return;
       const held = t - pressed;
-      signal.textContent = held >= delay ? '¡YA! Soltá' : variant.waiting;
+      animate?.(held);
+      const ready = held >= delay;
+      signal.textContent = ready ? '¡YA! Soltá' : variant.waiting;
+      if (variant.shutter) signal.classList.toggle('ready', ready);
       if (held >= delay + releaseWindow) finish(false);
     };
   },
