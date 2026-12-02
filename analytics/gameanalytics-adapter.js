@@ -1,6 +1,11 @@
 (() => {
   'use strict';
 
+  const stepEvents = {
+    minigame_started: 'step_started',
+    minigame_completed: 'step_completed',
+  };
+
   // Supply the SDK object after configuring and initializing it.
   window.createAfterGameGameAnalyticsTransport = sdk => event => {
     const segments = ['after_game', event.name];
@@ -9,5 +14,11 @@
     const value = event.duration_ms ?? event.properties.completed ?? event.properties.amount;
     if (value === undefined) sdk.addDesignEvent(eventId);
     else sdk.addDesignEvent(eventId, value);
+
+    const stepEvent = stepEvents[event.name];
+    if (stepEvent && Number.isInteger(event.position) && event.position > 0) {
+      const step = String(event.position).padStart(2, '0');
+      sdk.addDesignEvent('after_game:' + stepEvent + ':' + step);
+    }
   };
 })();
