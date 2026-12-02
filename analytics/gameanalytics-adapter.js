@@ -28,6 +28,10 @@
     if (event.name === 'redemption_completed' && event.properties.redemption_code) {
       segments.push(event.properties.redemption_code);
     }
+    if (event.name === 'coin_earned' && Number.isInteger(event.properties.balance) &&
+        event.properties.balance > 0) {
+      segments.push(String(event.properties.balance));
+    }
     const eventId = segments.join(':');
     const value = event.duration_ms ?? event.properties.completed ??
       event.properties.amount ?? event.properties.balance;
