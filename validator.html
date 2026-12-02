@@ -21,7 +21,7 @@
     input,button{width:100%;min-width:0;min-height:48px;padding:10px 12px;border-radius:9px;font:inherit}
     input{background:#0e1518;color:var(--ink);border:1px solid #63757a;appearance:none}
     input::placeholder{color:#9baaad}
-    #code,#verification{text-transform:uppercase}
+    #code{text-transform:uppercase}
     #code{font-size:1.25rem;font-weight:800;letter-spacing:.16em}
     input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
     fieldset{margin:0;padding:0;border:0}
@@ -57,10 +57,6 @@
         </div>
         <small>Podés escribir la hora con o sin los dos puntos.</small>
       </fieldset>
-      <label for="verification">Verificación del dispositivo
-        <small>Opcional. Está debajo del código de canje.</small>
-        <input id="verification" name="verification" maxlength="12" placeholder="IOS-3EDB8925" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      </label>
       <div class="actions">
         <button type="submit">Validar código</button>
         <button type="reset">Limpiar</button>
@@ -103,7 +99,6 @@ form.addEventListener('submit', async event => {
   const code = fields.get('code').trim().toUpperCase();
   const time = fields.get('time').trim().replace(/^([0-9]{2})([0-9]{2})([0-9]{2})$/, '$1:$2:$3');
   const local = fields.get('date') + 'T' + time;
-  const verification = fields.get('verification').trim().toUpperCase();
   button.disabled = true;
   showResult('pending', 'Validando…', '');
   try {
@@ -119,24 +114,8 @@ form.addEventListener('submit', async event => {
       showResult('mismatch', 'El código no coincide', 'Revisá los cuatro caracteres y la fecha y hora de la captura.');
       return;
     }
-    if (verification) {
-      const match = /^(IOS|AND|MOB)-([A-F0-9]{8})$/.exec(verification);
-      if (!match) {
-        showResult('mismatch', 'Revisá el código del dispositivo', 'El código de canje coincide. El formato de verificación es, por ejemplo, IOS-3EDB8925.');
-        return;
-      }
-      const issuedAt = date.toISOString().slice(0, 19) + 'Z';
-      const input = new TextEncoder().encode('after-game-mobile:v1:' + match[1] + ':' + issuedAt + ':' + code);
-      const hash = await crypto.subtle.digest('SHA-256', input);
-      if (current !== revision) return;
-      const suffix = new DataView(hash).getUint32(0).toString(16).padStart(8, '0').toUpperCase();
-      if (suffix !== match[2]) {
-        showResult('mismatch', 'La verificación del dispositivo no coincide', 'El código de canje sí coincide con la fecha y hora.');
-        return;
-      }
-    }
     showResult('match', 'Código y fecha/hora coinciden',
-      verification ? 'La verificación del dispositivo también coincide.' : 'Verificación del dispositivo sin ingresar.');
+      'Los datos coinciden con el algoritmo del juego.');
   } catch {
     if (current === revision) showResult('mismatch', 'No se pudo validar', 'Volvé a intentarlo.');
   } finally {
