@@ -306,7 +306,7 @@ async function redeem(requestedAt) {
     const analyticsReference = window.getAfterGameAnalyticsReference?.();
     if (analyticsReference) receipt.analyticsReference = analyticsReference;
     saveWallet({coins:0, receipt});
-    metrics?.redemptionEnded('completed');
+    metrics?.redemptionEnded('completed', receipt.code);
     metrics?.walletBalance?.(wallet.coins);
     showReceipt(receipt);
   } catch {

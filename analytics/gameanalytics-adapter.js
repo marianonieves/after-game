@@ -25,6 +25,9 @@
   window.createAfterGameGameAnalyticsTransport = sdk => event => {
     const segments = ['after_game', event.name];
     if (event.game_id) segments.push(event.game_id);
+    if (event.name === 'redemption_completed' && event.properties.redemption_code) {
+      segments.push(event.properties.redemption_code);
+    }
     const eventId = segments.join(':');
     const value = event.duration_ms ?? event.properties.completed ??
       event.properties.amount ?? event.properties.balance;

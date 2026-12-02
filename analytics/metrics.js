@@ -71,8 +71,11 @@
     redemptionStarted(cost) {
       emit('redemption_started', {cost});
     },
-    redemptionEnded(outcome) {
-      emit('redemption_' + outcome);
+    redemptionEnded(outcome, code) {
+      const properties = outcome === 'completed' && typeof code === 'string' && /^[A-Z0-9]{4}$/.test(code)
+        ? {redemption_code: code}
+        : {};
+      emit('redemption_' + outcome, properties);
     },
     receiptShown() {
       emit('receipt_shown');
