@@ -236,6 +236,7 @@ function startRound(retry = false) {
   }
   roundOrder = order;
   metrics?.roundStarted(roundLength, retry === true);
+  metrics?.walletBalance?.(wallet.coins);
   completed = 0;
   progress();
   void countdown();
@@ -299,6 +300,7 @@ async function redeem(requestedAt) {
     const receipt = {code, issuedAt, verification:deviceSignal + '-' + suffix};
     saveWallet({coins:0, receipt});
     metrics?.redemptionEnded('completed');
+    metrics?.walletBalance?.(wallet.coins);
     showReceipt(receipt);
   } catch {
     metrics?.redemptionEnded('failed');
@@ -350,6 +352,7 @@ function finish(success, failureMessage, outcome = success ? 'completed' : 'fail
     if (earned) {
       saveWallet({...wallet, coins:wallet.coins + 1});
       metrics?.coinEarned(wallet.coins);
+      metrics?.walletBalance?.(wallet.coins);
     }
     else progress();
     metrics?.roundEnded('completed', completed);

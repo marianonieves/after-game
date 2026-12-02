@@ -65,6 +65,9 @@
     coinEarned(balance) {
       emit('coin_earned', {amount: 1, balance});
     },
+    walletBalance(balance) {
+      emit('wallet_balance', {balance});
+    },
     redemptionStarted(cost) {
       emit('redemption_started', {cost});
     },

@@ -11,7 +11,8 @@
     const segments = ['after_game', event.name];
     if (event.game_id) segments.push(event.game_id);
     const eventId = segments.join(':');
-    const value = event.duration_ms ?? event.properties.completed ?? event.properties.amount;
+    const value = event.duration_ms ?? event.properties.completed ??
+      event.properties.amount ?? event.properties.balance;
     if (value === undefined) sdk.addDesignEvent(eventId);
     else sdk.addDesignEvent(eventId, value);
 
