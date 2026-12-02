@@ -1,41 +1,148 @@
 <!doctype html>
 <html lang="es-AR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Validar resultado | Premios After</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#080808;color:#f5f4ec;font:17px system-ui;padding:24px}main{max-width:440px;margin:6vh auto}h1{color:#53d9ee;font:900 clamp(2rem,8vw,3rem) Impact,system-ui,sans-serif;text-transform:uppercase}form,label{display:grid;gap:8px}form{gap:15px}input,button{font:inherit;padding:10px;border-radius:5px;width:100%;min-width:0}input{background:#15191a;color:inherit;border:1px solid #697678;color-scheme:dark}button{background:#53d9ee;color:#080e10;border:0;font-weight:800;cursor:pointer}output{display:block;margin-top:16px;font-weight:800}#code{text-transform:uppercase}
-</style>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1114">
+  <title>Validar comprobante | Premios After</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f6f8f8;--muted:#bac8cb;--accent:#7ce0ed;--line:#39474b}
+    *{box-sizing:border-box}
+    body{margin:0;padding:clamp(16px,5vw,40px) 16px;min-height:100vh;background:radial-gradient(ellipse at top,#19313a,#0d1114 55%);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+    main{max-width:480px;margin:0 auto}
+    .brand{display:inline-block;margin-bottom:14px;color:var(--accent);text-decoration:none;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .card{padding:clamp(18px,6vw,32px);background:#161e22;border:1px solid var(--line);border-radius:20px}
+    h1{margin:0;font-size:clamp(1.65rem,6vw,2.25rem);line-height:1.12;letter-spacing:-.04em}
+    p{margin:.6rem 0 0}.muted,small{color:var(--muted)}
+    form{display:grid;gap:15px;margin-top:22px}
+    label,fieldset{display:grid;gap:5px;min-width:0}
+    label{font-weight:700}
+    small{font-size:.875rem;font-weight:400}
+    input,button{width:100%;min-width:0;min-height:48px;padding:10px 12px;border-radius:9px;font:inherit}
+    input{background:#0e1518;color:var(--ink);border:1px solid #63757a;appearance:none}
+    input::placeholder{color:#9baaad}
+    #code,#verification{text-transform:uppercase}
+    #code{font-size:1.25rem;font-weight:800;letter-spacing:.16em}
+    input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+    fieldset{margin:0;padding:0;border:0}
+    legend{margin-bottom:5px;padding:0;color:var(--muted);font-size:.875rem}
+    .when,.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+    .actions{grid-template-columns:2fr 1fr;margin-top:3px}
+    button{cursor:pointer;border:1px solid var(--accent);font-weight:800;color:#0d2025;background:var(--accent)}
+    button[type=reset]{border-color:#65767b;background:transparent;color:var(--ink)}
+    button:disabled{opacity:.65;cursor:wait}
+    .result{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#20292d}
+    .result[data-state=match]{border-color:#71c58a;background:#183329}
+    .result[data-state=mismatch]{border-color:#e79292;background:#38242a}
+    .result p{margin:.2rem 0 0}
+    .note{margin:14px 4px;color:var(--muted);font-size:.875rem}
+    @media(max-width:350px){.when{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
 <main>
-<h1>Validar resultado</h1>
-<p>Ingresá los datos del comprobante. Usá la hora de Buenos Aires, incluidos los segundos.</p>
-<form>
-<label>Código<input id="code" name="code" required maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-<label>Fecha<input name="date" type="date" required></label>
-<label>Hora (HH:MM:SS)<input name="time" required maxlength="8" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" placeholder="19:42:08"></label>
-<button type="submit">Validar</button>
-</form>
-<output role="status"></output>
-<p>Modo de prueba. El validador comprueba que el código corresponde a la fecha y hora ingresadas.</p>
+  <a class="brand" href="./">Premios After</a>
+  <section class="card" aria-labelledby="title">
+    <h1 id="title">Validar comprobante</h1>
+    <p class="muted">Copiá los datos que aparecen junto al código en la captura del canje.</p>
+    <form>
+      <label for="code">Código de canje
+        <input id="code" name="code" required maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="X7XN" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <fieldset>
+        <legend>Horario de Buenos Aires</legend>
+        <div class="when">
+          <label>Fecha<input name="date" type="date" required></label>
+          <label>Hora con segundos<input name="time" required inputmode="numeric" maxlength="8" pattern="(?:[0-9]{6}|[0-9]{2}:[0-9]{2}:[0-9]{2})" placeholder="19:42:08" autocomplete="off"></label>
+        </div>
+        <small>Podés escribir la hora con o sin los dos puntos.</small>
+      </fieldset>
+      <label for="verification">Verificación del dispositivo
+        <small>Opcional. Está debajo del código de canje.</small>
+        <input id="verification" name="verification" maxlength="12" placeholder="IOS-3EDB8925" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <div class="actions">
+        <button type="submit">Validar código</button>
+        <button type="reset">Limpiar</button>
+      </div>
+    </form>
+    <div id="announcement" role="status" aria-live="polite">
+      <div class="result" hidden><strong></strong><p></p></div>
+    </div>
+  </section>
+  <p class="note">El resultado comprueba que los datos coincidan con el algoritmo del juego.</p>
 </main>
 <script src="result-service.js"></script>
 <script>
 const form = document.querySelector('form');
-const output = document.querySelector('output');
+const result = document.querySelector('.result');
+const heading = result.querySelector('strong');
+const detail = result.querySelector('p');
+const button = form.querySelector('[type=submit]');
+let revision = 0;
+
+function showResult(state, title, description) {
+  result.dataset.state = state;
+  heading.textContent = title;
+  detail.textContent = description;
+  result.hidden = false;
+}
+
+function clearResult() {
+  revision++;
+  result.hidden = true;
+  button.disabled = false;
+}
+
+form.addEventListener('input', clearResult);
+form.addEventListener('reset', clearResult);
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  const current = ++revision;
   const fields = new FormData(form);
-  const button = form.querySelector('button');
+  const code = fields.get('code').trim().toUpperCase();
+  const time = fields.get('time').trim().replace(/^([0-9]{2})([0-9]{2})([0-9]{2})$/, '$1:$2:$3');
+  const local = fields.get('date') + 'T' + time;
+  const verification = fields.get('verification').trim().toUpperCase();
   button.disabled = true;
-  output.textContent = 'Validando…';
+  showResult('pending', 'Validando…', '');
   try {
-    const valid = await window.resultService.validate(
-      fields.get('code').toUpperCase(), fields.get('date') + 'T' + fields.get('time'));
-    output.textContent = valid ? 'Código válido de prueba' : 'Código inválido';
+    const service = window.resultService;
+    const date = new Date(local + '-03:00');
+    if (!Number.isFinite(date.getTime()) || service.localTime(date) !== local) {
+      showResult('mismatch', 'Revisá la fecha y la hora', 'Ingresá la hora que figura en el canje, incluidos los segundos.');
+      return;
+    }
+    const matches = await service.validate(code, local);
+    if (current !== revision) return;
+    if (!matches) {
+      showResult('mismatch', 'El código no coincide', 'Revisá los cuatro caracteres y la fecha y hora de la captura.');
+      return;
+    }
+    if (verification) {
+      const match = /^(IOS|AND|MOB)-([A-F0-9]{8})$/.exec(verification);
+      if (!match) {
+        showResult('mismatch', 'Revisá el código del dispositivo', 'El código de canje coincide. El formato de verificación es, por ejemplo, IOS-3EDB8925.');
+        return;
+      }
+      const issuedAt = date.toISOString().slice(0, 19) + 'Z';
+      const input = new TextEncoder().encode('after-game-mobile:v1:' + match[1] + ':' + issuedAt + ':' + code);
+      const hash = await crypto.subtle.digest('SHA-256', input);
+      if (current !== revision) return;
+      const suffix = new DataView(hash).getUint32(0).toString(16).padStart(8, '0').toUpperCase();
+      if (suffix !== match[2]) {
+        showResult('mismatch', 'La verificación del dispositivo no coincide', 'El código de canje sí coincide con la fecha y hora.');
+        return;
+      }
+    }
+    showResult('match', 'Código y fecha/hora coinciden',
+      verification ? 'La verificación del dispositivo también coincide.' : 'Verificación del dispositivo sin ingresar.');
   } catch {
-    output.textContent = 'No se pudo validar. Reintentá.';
+    if (current === revision) showResult('mismatch', 'No se pudo validar', 'Volvé a intentarlo.');
   } finally {
-    button.disabled = false;
+    if (current === revision) button.disabled = false;
   }
 });
 </script>
+</body>
+</html>
