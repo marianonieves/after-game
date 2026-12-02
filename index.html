@@ -24,8 +24,13 @@ button:active{box-shadow:0 2px #287e89}
 .timer,.track,.socket{background:#293134}.timer span,.target{background:var(--cyan)}.socket{border-color:var(--cyan)}.marker{background:var(--paper)}
 .signal{color:var(--cyan)}.token{background:#ffce69;color:#412606;box-shadow:0 4px #9e6339;border-radius:50%}
 @media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
-.result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
-.result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf;overflow-wrap:anywhere}
+body:has(.receipt-panel){grid-template-columns:minmax(0,1fr)}
+.center.receipt-panel{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,3vw,16px);padding:16px;overflow:auto}
+.receipt-panel h1{font-size:clamp(1.3rem,6.5vw,3.5rem);line-height:1.05}
+.result-code{display:block;font:900 clamp(3.75rem,16vw,7rem)/1 monospace;color:var(--cyan);letter-spacing:.12em;padding-inline-start:.12em;white-space:nowrap}
+.receipt-message{max-width:34ch;margin:0;font-size:clamp(.9rem,4.15vw,1.125rem);line-height:1.35}
+.redeemed-details{max-width:min(100%,44ch);margin:0;color:#d7dfdf;font-size:clamp(.69rem,2.9vw,.82rem);line-height:1.4}
+.result-verification{display:block;margin-top:6px;font-size:inherit;overflow-wrap:anywhere}
 .countdown{font:900 clamp(4rem,22vw,9rem)/1 Impact,system-ui,sans-serif;color:var(--cyan);text-shadow:3px 4px #000}.countdown-tip{max-width:34ch}
 .marker-icon{width:2rem;display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
 .photo-board .track{height:64px;top:18%;background:#1b2c41}
@@ -322,6 +327,11 @@ function showReceipt(receipt) {
       }
       startRound();
     });
+  const receiptPanel = button.parentElement;
+  receiptPanel.classList.add('receipt-panel');
+  const message = receiptPanel.querySelector('p');
+  message.classList.add('receipt-message');
+
   const [date, time] = window.resultService.localTime(new Date(receipt.issuedAt)).split('T');
   const details = document.createElement('p');
   details.className = 'redeemed-details';
@@ -333,10 +343,10 @@ function showReceipt(receipt) {
   const sessionReference = window.resultService.readAnalyticsReference?.(receipt.analyticsReference);
   verification.textContent = 'Código de verificación: ' + receipt.verification +
     (sessionReference ? ' · ' + receipt.analyticsReference : '');
-  details.append(badge, document.createElement('br'),
-    date.split('-').reverse().join('/') + ' ' + time + ' · Buenos Aires',
+  details.append(date.split('-').reverse().join('/') + ' ' + time + ' · Buenos Aires',
     document.createElement('br'), 'Comprobante de prueba', verification);
-  button.parentElement.querySelector('p').before(details);
+  message.before(badge);
+  button.before(details);
 }
 
 function finish(success, failureMessage, outcome = success ? 'completed' : 'failed') {
