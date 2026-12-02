@@ -310,7 +310,7 @@ async function redeem(requestedAt) {
 function showReceipt(receipt) {
   metrics?.receiptShown();
   const button = panel('Canje confirmado',
-    'Debes sacar captura de esta pantalla para participar del sorteo y reclamar tu premio si ganas.',
+    'Enviá una captura completa de esta pantalla a Mariano para participar del sorteo.',
     'Seguí jugando', false, () => {
       readWallet();
       if (wallet.receipt?.code === receipt.code && wallet.receipt.issuedAt === receipt.issuedAt) {
