@@ -1,0 +1,93 @@
+name: Deploy Premios After to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: after-game-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare game and analytics
+        env:
+          GA_GAME_KEY: e63632f5f44d5d9d432ec4ab24f0572f
+          GA_SECRET_KEY: ${{ secrets.GAMEANALYTICS_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p _site/analytics
+          cp index.html validator.html result-service.js brindis.webp _site/
+          cp analytics/metrics.js analytics/gameanalytics-adapter.js _site/analytics/
+
+          sdk_dir="$(mktemp -d)"
+          npm pack gameanalytics@5.1.0 --ignore-scripts --pack-destination "$sdk_dir" --quiet
+          tar -xOzf "$sdk_dir/gameanalytics-5.1.0.tgz" package/dist/GameAnalytics.min.js > _site/analytics/GameAnalytics.min.js
+          tar -xOzf "$sdk_dir/gameanalytics-5.1.0.tgz" package/LICENSE > _site/analytics/GameAnalytics-LICENSE.txt
+
+          node <<'NODE'
+          const fs = require('node:fs');
+          const gameKey = (process.env.GA_GAME_KEY || '').trim();
+          const secretKey = (process.env.GA_SECRET_KEY || '').trim();
+
+          if (!/^[0-9a-f]{32}$/i.test(gameKey) || !/^[0-9a-f]{40}$/i.test(secretKey)) {
+            throw new Error('Check the GameAnalytics game key and the GAMEANALYTICS_SECRET_KEY Actions secret.');
+          }
+
+          const bootstrap = [
+            '(() => {',
+            '  const sdk = window.gameanalytics?.GameAnalytics;',
+            '  const metrics = window.AfterGameMetrics;',
+            '  const createTransport = window.createAfterGameGameAnalyticsTransport;',
+            '  if (!sdk || !metrics || !createTransport) return;',
+            '  try {',
+            '    sdk.configureBuild("1.0.0");',
+            '    sdk.initialize(' + JSON.stringify(gameKey) + ', ' + JSON.stringify(secretKey) + ');',
+            '    metrics.setTransport(createTransport(sdk));',
+            '  } catch {',
+            '    console.warn("Premios After: GameAnalytics could not start.");',
+            '  }',
+            '})();',
+            ''
+          ].join('\n');
+          fs.writeFileSync('_site/analytics/gameanalytics-bootstrap.js', bootstrap);
+
+          const indexPath = '_site/index.html';
+          const index = fs.readFileSync(indexPath, 'utf8');
+          const marker = '<script src="analytics/gameanalytics-adapter.js"></script>';
+          if (index.split(marker).length !== 2) {
+            throw new Error('Expected one GameAnalytics adapter script in index.html.');
+          }
+          fs.writeFileSync(indexPath, index.replace(marker, [
+            marker,
+            '<script src="analytics/GameAnalytics.min.js"></script>',
+            '<script src="analytics/gameanalytics-bootstrap.js"></script>'
+          ].join('\n')));
+          NODE
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v4
