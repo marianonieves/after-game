@@ -34,7 +34,7 @@
     .result{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#20292d}
     .result[data-state=match]{border-color:#71c58a;background:#183329}
     .result[data-state=mismatch]{border-color:#e79292;background:#38242a}
-    .result p{margin:.2rem 0 0}
+    .result p{margin:.2rem 0 0;white-space:pre-line;overflow-wrap:anywhere}
     .note{margin:14px 4px;color:var(--muted);font-size:.875rem}
     @media(max-width:350px){.when{grid-template-columns:1fr}}
   </style>
@@ -57,6 +57,10 @@
         </div>
         <small>Podés escribir la hora con o sin los dos puntos.</small>
       </fieldset>
+      <label for="verification">Verificación del dispositivo (opcional)
+        <input id="verification" name="verification" placeholder="IOS-… · GA1-…" autocomplete="off" spellcheck="false">
+        <small>Copiá la línea completa o solo la referencia que empieza con GA1-.</small>
+      </label>
       <div class="actions">
         <button type="submit">Validar código</button>
         <button type="reset">Limpiar</button>
@@ -114,8 +118,16 @@ form.addEventListener('submit', async event => {
       showResult('mismatch', 'El código no coincide', 'Revisá los cuatro caracteres y la fecha y hora de la captura.');
       return;
     }
-    showResult('match', 'Código y fecha/hora coinciden',
-      'Los datos coinciden con el algoritmo del juego.');
+    const verification = fields.get('verification').trim();
+    const reference = service.readAnalyticsReference?.(verification);
+    let description = 'Los datos coinciden con el algoritmo del juego.';
+    if (reference) {
+      description += '\n\nUser ID de GameAnalytics\n' + reference.userId +
+        '\n\nSession ID de GameAnalytics\n' + reference.sessionId;
+    } else if (verification.includes('GA1-')) {
+      description += '\n\nRevisá la referencia de GameAnalytics. Parece incompleta o mal copiada.';
+    }
+    showResult('match', 'Código y fecha/hora coinciden', description);
   } catch {
     if (current === revision) showResult('mismatch', 'No se pudo validar', 'Volvé a intentarlo.');
   } finally {

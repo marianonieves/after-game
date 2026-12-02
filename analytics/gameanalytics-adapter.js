@@ -6,6 +6,21 @@
     minigame_completed: 'step_completed',
   };
 
+  window.getAfterGameAnalyticsReference = () => {
+    try {
+      const analytics = window.gameanalytics;
+      // GAState is exposed by the browser SDK pinned in the Pages workflow.
+      const state = analytics?.state?.GAState;
+      if (!state?.sessionIsStarted?.()) return null;
+      return window.resultService?.createAnalyticsReference?.(
+        analytics.GameAnalytics?.getUserId?.(), state.getSessionId?.()
+      ) ?? null;
+    } catch {
+      // Receipt issuance must continue when analytics is unavailable.
+      return null;
+    }
+  };
+
   // Supply the SDK object after configuring and initializing it.
   window.createAfterGameGameAnalyticsTransport = sdk => event => {
     const segments = ['after_game', event.name];

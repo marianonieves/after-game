@@ -25,7 +25,7 @@ button:active{box-shadow:0 2px #287e89}
 .signal{color:var(--cyan)}.token{background:#ffce69;color:#412606;box-shadow:0 4px #9e6339;border-radius:50%}
 @media(max-width:500px){.intro::before{background-position:calc(100% + 34px) top}.intro::after{background:linear-gradient(90deg,#050505e8 6%,#050505d9 42%,#05050538 100%)}.intro h1{font-size:clamp(2.65rem,11vw,4.5rem)}}
 .result-code{font:900 clamp(2rem,9vw,4.5rem)/1.2 monospace;color:var(--cyan);letter-spacing:.12em}
-.result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf}
+.result-verification{display:block;margin-top:10px;font-size:.78rem;color:#d7dfdf;overflow-wrap:anywhere}
 .countdown{font:900 clamp(4rem,22vw,9rem)/1 Impact,system-ui,sans-serif;color:var(--cyan);text-shadow:3px 4px #000}.countdown-tip{max-width:34ch}
 .marker-icon{width:2rem;display:grid;place-items:center;font-size:1.45rem;line-height:1;color:var(--paper);background:transparent}
 .photo-board .track{height:64px;top:18%;background:#1b2c41}
@@ -298,6 +298,8 @@ async function redeem(requestedAt) {
       return;
     }
     const receipt = {code, issuedAt, verification:deviceSignal + '-' + suffix};
+    const analyticsReference = window.getAfterGameAnalyticsReference?.();
+    if (analyticsReference) receipt.analyticsReference = analyticsReference;
     saveWallet({coins:0, receipt});
     metrics?.redemptionEnded('completed');
     metrics?.walletBalance?.(wallet.coins);
@@ -328,7 +330,9 @@ function showReceipt(receipt) {
   badge.textContent = receipt.code;
   const verification = document.createElement('small');
   verification.className = 'result-verification';
-  verification.textContent = 'Código de verificación: ' + receipt.verification;
+  const sessionReference = window.resultService.readAnalyticsReference?.(receipt.analyticsReference);
+  verification.textContent = 'Código de verificación: ' + receipt.verification +
+    (sessionReference ? ' · ' + receipt.analyticsReference : '');
   details.append(badge, document.createElement('br'),
     date.split('-').reverse().join('/') + ' ' + time + ' · Buenos Aires',
     document.createElement('br'), 'Comprobante de prueba', verification);
