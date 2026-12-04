@@ -18,7 +18,7 @@ header{color:var(--cyan);text-transform:uppercase;letter-spacing:.075em;font-siz
 .intro::before{content:"";position:absolute;z-index:-1;inset:0;background:#050505 url(brindis.webp) right center/auto 100% no-repeat}
 .intro::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#050505 34%,#050505e8 48%,#05050538 80%);pointer-events:none}
 .intro p{max-width:29ch;text-shadow:0 2px 4px #000}
-.intro{padding-bottom:68px}
+.intro{padding-bottom:84px}
 .intro .promo-note{position:absolute;inset:auto 12px 10px;max-width:48ch;margin:0;padding:4px 6px;border-radius:4px;background:#050505d9;color:var(--paper);font-size:.6875rem;line-height:1.3}
 button{background:var(--cyan);color:#080e10;box-shadow:0 4px #287e89;border-radius:5px}
 button:active{box-shadow:0 2px #287e89}
@@ -120,11 +120,30 @@ body:has(.receipt-panel){grid-template-columns:minmax(0,1fr)}
 .cocktail-controls button:disabled{opacity:.45;cursor:default;box-shadow:none}
 .cocktail-lemon{position:absolute;top:3px;right:4px}
 .cocktail-action{min-height:46px}
+.promo-note a{display:inline-block;margin-top:3px;color:var(--cyan);text-underline-offset:2px}
+#promo-terms{width:min(calc(100% - 32px),420px);max-height:calc(100% - 32px);padding:22px;overflow:auto;border:2px solid var(--line);border-radius:9px;background:#101313;color:var(--paper)}
+#promo-terms::backdrop{background:#000b}
+#promo-terms h2{color:var(--cyan);font-size:1.35rem;line-height:1.2}
+#promo-terms p,#promo-terms ul{font-size:.95rem;line-height:1.45}
+#promo-terms ul{padding-inline-start:20px}
+#promo-terms li+li{margin-top:8px}
+#promo-terms form{display:flex;justify-content:flex-end}
 </style>
 <main>
 <header><span>PREMIOS AFTER</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
 <section id="stage" aria-label="Premios After"></section>
 </main>
+<dialog id="promo-terms" aria-labelledby="promo-terms-title">
+  <h2 id="promo-terms-title">Términos y condiciones</h2>
+  <p id="promo-terms-dates">La promo de recolección de códigos es del 2/12/2026 al 15/12/2026. Los códigos válidos se generan por haber participado de los minigames.</p>
+  <ul>
+    <li>Cada jugador puede presentar todos los códigos que quiera.</li>
+    <li>Una persona que gane uno de los premios deja de participar en el sorteo de los premios restantes.</li>
+  </ul>
+  <form method="dialog">
+    <button type="submit" autofocus>Cerrar</button>
+  </form>
+</dialog>
 <script src="result-service.js"></script>
 <script src="analytics/metrics.js"></script>
 <script src="analytics/gameanalytics-adapter.js"></script>
@@ -1094,7 +1113,17 @@ const intro = stage.querySelector('.intro');
 if (intro) {
   const promoNote = document.createElement('p');
   promoNote.className = 'promo-note';
-  promoNote.textContent = 'La promo de recolección de códigos es del 2/12/2026 al 15/12/2026. Los códigos válidos se generan por haber participado de los minigames.';
+  const termsDialog = document.getElementById('promo-terms');
+  const termsLink = document.createElement('a');
+  termsLink.href = '#promo-terms';
+  termsLink.textContent = 'Términos y condiciones';
+  termsLink.setAttribute('aria-haspopup', 'dialog');
+  termsLink.addEventListener('click', event => {
+    event.preventDefault();
+    termsDialog.showModal();
+  });
+  promoNote.append(document.getElementById('promo-terms-dates').textContent,
+    document.createElement('br'), termsLink);
   intro.append(promoNote);
 }
 </script>
