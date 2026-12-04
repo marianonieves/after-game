@@ -128,6 +128,12 @@ body:has(.receipt-panel){grid-template-columns:minmax(0,1fr)}
 #promo-terms ul{padding-inline-start:20px}
 #promo-terms li+li{margin-top:8px}
 #promo-terms form{display:flex;justify-content:flex-end}
+.fly-board{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;text-align:center}
+.fly-score{color:var(--cyan);font-weight:850;font-variant-numeric:tabular-nums}
+.fly-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:7px;width:min(100%,325px);margin-inline:auto;padding:8px;border:2px solid #98623f;border-radius:8px;background:#4a2d22}
+.fly-slot,.fly-slot:active{display:grid;place-items:center;min-width:0;padding:0;border:1px solid #d5a767;border-radius:8px;background:#241711;box-shadow:none;font-size:clamp(1.2rem,7vw,2rem);line-height:1;transform:none}
+.fly-slot[aria-disabled="true"]{cursor:default}
+.fly-slot.fly-target{background:#204348;border:2px solid var(--cyan);box-shadow:0 0 10px #53d9ee66}
 </style>
 <main>
 <header><span>PREMIOS AFTER</span><div id="steps" aria-label="0 de 10"></div><span id="points">0 monedas</span></header>
@@ -200,6 +206,9 @@ const games = [
     ['¡Prepará un fernet!', 'Mantené y soltá en verde: 30% fernet, 70% Coca.', 10, {spirit:'Fernet', mixer:'Coca', color:'#543017'}, 'fernet'],
     ['¡Prepará un gin tonic!', 'Mantené y soltá en verde: 30% gin, 70% tónica. Agregá limón.', 10, {spirit:'Gin', mixer:'Tónica', color:'#b8eee7', lemon:true}, 'gin_tonic'],
   ],
+  [
+    ['¡Sacá las moscas!', 'Tocá 5 moscas antes de que se termine el tiempo.', 7, {hits:5}, 'bar_flies'],
+  ],
 ];
 const roundLength = 10;
 const redeemCost = 5;
@@ -256,11 +265,10 @@ function startRound(retry = false) {
   const picks = games.map((variants, type) =>
     shuffled(variants).slice(0, 2).map(game => ({type, game}))
   );
-  const extras = shuffled(picks).slice(0, roundLength - picks.length);
-  const order = shuffled([
-    ...picks.map(([first]) => first),
-    ...extras.map(([, second]) => second),
-  ]);
+  const primary = shuffled(picks.map(([first]) => first)).slice(0, roundLength);
+  const extras = shuffled(picks.flatMap(([, second]) => second ? [second] : []))
+    .slice(0, roundLength - primary.length);
+  const order = shuffled([...primary, ...extras]);
   if (order.every((entry, index) => entry.type === roundOrder[index]?.type)) {
     order.push(order.shift());
   }
@@ -514,6 +522,69 @@ function pourBeers(board, award, elapsed) {
   };
   return time => {
     if (startedAt !== undefined) showFill(time);
+  };
+}
+
+function hitBarFlies(board, award, elapsed, variant) {
+  board.classList.add('fly-board');
+  board.innerHTML = '<div class="fly-score"></div><div class="fly-grid"></div>';
+  const score = board.querySelector('.fly-score');
+  const grid = board.querySelector('.fly-grid');
+  const drinks = ['🍺', '🍷', '🍹'];
+  let hits = 0;
+  let target = -1;
+  let previous = -1;
+  let switchAt = 0;
+
+  function updateScore() {
+    score.textContent = hits + ' / ' + variant.hits + ' moscas';
+  }
+
+  const slots = Array.from({length:9}, (_, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fly-slot';
+    button.addEventListener('click', () => {
+      const time = elapsed();
+      if (!active || index !== target || time >= switchAt) return;
+      clearTarget();
+      hits++;
+      updateScore();
+      if (hits === variant.hits) award();
+      else switchAt = time + 0.16;
+    });
+    grid.append(button);
+    return button;
+  });
+
+  function paintSlot(index, hasFly) {
+    const button = slots[index];
+    button.textContent = hasFly ? '🪰' : drinks[index % drinks.length];
+    button.setAttribute('aria-label', hasFly ? 'Mosca' : 'Vaso');
+    button.setAttribute('aria-disabled', String(!hasFly));
+    button.classList.toggle('fly-target', hasFly);
+  }
+
+  function clearTarget() {
+    if (target === -1) return;
+    paintSlot(target, false);
+    target = -1;
+  }
+
+  function showTarget(time) {
+    clearTarget();
+    target = Math.floor(Math.random() * (slots.length - (previous >= 0 ? 1 : 0)));
+    if (previous >= 0 && target >= previous) target++;
+    previous = target;
+    paintSlot(target, true);
+    switchAt = time + 0.9;
+  }
+
+  slots.forEach((_, index) => paintSlot(index, false));
+  updateScore();
+  showTarget(0);
+  return time => {
+    if (time >= switchAt) showTarget(time);
   };
 }
 
@@ -1082,6 +1153,7 @@ const mechanics = [
       if (total >= capacity) finish(false, '¡Rebalsó el vaso!');
     };
   },
+  hitBarFlies,
 ];
 progress();
 function mobileSignal(device) {
